@@ -1,4 +1,5 @@
 #include "Player.hpp"
+#include "Inventory.hpp"
 #include "Input.hpp"
 
 #include <iostream>
@@ -6,11 +7,13 @@
 #include <string>
 
 // Return the stat bonuses provided by the player's Life Form.
-// These bonuses are calculated separately from the starting stats.
+// These bonuses are calculated separately from the base stats.
 StatBonuses getLifeFormBonuses(const Player& player) {
+
     StatBonuses bonuses;
 
     switch (player.lifeForm) {
+
         case LifeForm::Human:
             bonuses.intelligence = 1;
             bonuses.charisma = 1;
@@ -38,7 +41,8 @@ StatBonuses getLifeFormBonuses(const Player& player) {
     return bonuses;
 }
 
-// Calculate the total stat from starting stats, Life Form, and equipment.
+// Calculate a stat from its base value, Life Form bonus,
+// and currently equipped item bonuses.
 int getTotalStat(
     int startingStat,
     int lifeFormBonus,
@@ -49,6 +53,7 @@ int getTotalStat(
 
 // Let the player choose their Life Form.
 void chooseLifeForm(Player& player) {
+
     std::cout << "\nChoose your Life Form:\n"
               << "1. Human   - +1 INT, +1 CHA\n"
               << "2. Dwarf   - +1 STR, +1 CON\n"
@@ -57,12 +62,15 @@ void chooseLifeForm(Player& player) {
               << "5. Gerblin - +1 DEX, +1 Gun Effort\n";
 
     const int choice = readInt("Selection: ", 1, 5);
+
+    // Convert the player's selection into a Life Form.
     player.lifeForm = static_cast<LifeForm>(choice);
 
-    // Reset effort bonuses before assigning the selected Life Form.
+    // Reset both Effort bonuses before applying the new Life Form.
     player.magicEffortBonus = 0;
     player.gunEffortBonus = 0;
 
+    // Apply the special Effort bonus for the selected Life Form.
     if (player.lifeForm == LifeForm::Torton) {
         player.magicEffortBonus = 1;
     }
@@ -73,6 +81,7 @@ void chooseLifeForm(Player& player) {
 
 // Let the player choose their Character Type.
 void chooseCharacterType(Player& player) {
+
     std::cout << "\nChoose your Character Type:\n"
               << "1. Warrior - skilled with weapons and combat\n"
               << "2. Hunter  - skilled with bows, traps, and survival\n"
@@ -82,21 +91,25 @@ void chooseCharacterType(Player& player) {
               << "6. Priest  - skilled with healing and divine magic\n";
 
     const int choice = readInt("Selection: ", 1, 6);
+
     player.type = static_cast<CharacterType>(choice);
 }
 
 // Let the player enter their character's personal story.
 void chooseStory(Player& player) {
+
     std::cout << "\nWhat is your character's story?\n";
     std::getline(std::cin, player.story);
 }
 
-// Let the player distribute all 6 starting STAT POINTS at once.
+// Let the player distribute all 6 starting STAT POINTS.
 // Enter values in STR, DEX, CON, INT, WIS, CHA order.
 void distributeStatPoints(Player& player) {
+
     std::string line;
 
     while (true) {
+
         std::cout << "\nDistribute your 6 starting STAT POINTS.\n"
                   << "Enter values in this order:\n"
                   << "STR DEX CON INT WIS CHA\n\n"
@@ -113,6 +126,7 @@ void distributeStatPoints(Player& player) {
         // Make sure exactly six whole-number values were entered.
         if (!(input >> str >> dex >> con >> intel >> wis >> cha)
             || (input >> extra)) {
+
             std::cout << "Please enter exactly six numbers.\n";
             continue;
         }
@@ -121,11 +135,12 @@ void distributeStatPoints(Player& player) {
         if (str < 0 || dex < 0 || con < 0 ||
             intel < 0 || wis < 0 || cha < 0 ||
             str + dex + con + intel + wis + cha != 6) {
+
             std::cout << "You must distribute exactly 6 points.\n";
             continue;
         }
 
-        // Add the player's chosen points to their starting stats.
+        // Add the player's chosen points to their base stats.
         player.strength += str;
         player.dexterity += dex;
         player.constitution += con;
@@ -139,17 +154,73 @@ void distributeStatPoints(Player& player) {
     std::cout << "\nYour starting stats have been saved!\n";
 }
 
+// Let the player distribute all 4 starting EFFORT POINTS.
+// Enter values in Basic, Weapons & Tools, Guns, Magic & Energy order.
+void distributeEffortPoints(Player& player) {
+
+    std::string line;
+
+    while (true) {
+
+        std::cout << "\nDistribute your 4 starting EFFORT POINTS.\n"
+                  << "Enter values in this order:\n"
+                  << "Basic Weapons/Tools Guns Magic/Energy\n\n"
+                  << "Example: 1 1 1 1\n";
+
+        std::cout << "Your Effort: ";
+        std::getline(std::cin, line);
+
+        std::istringstream input(line);
+
+        int basic, weaponsTools, guns, magicEnergy;
+        std::string extra;
+
+        // Make sure exactly four whole-number values were entered.
+        if (!(input >> basic >> weaponsTools >> guns >> magicEnergy)
+            || (input >> extra)) {
+
+            std::cout << "Please enter exactly four numbers.\n";
+            continue;
+        }
+
+        // Make sure no Effort value is negative and all four points are used.
+        if (basic < 0 || weaponsTools < 0 ||
+            guns < 0 || magicEnergy < 0 ||
+            basic + weaponsTools + guns + magicEnergy != 4) {
+
+            std::cout << "You must distribute exactly 4 points.\n";
+            continue;
+        }
+
+        // Save the player's Effort distribution.
+        player.basicEffort = basic;
+        player.weaponsToolsEffort = weaponsTools;
+        player.gunsEffort = guns;
+        player.magicEnergyEffort = magicEnergy;
+
+        break;
+    }
+
+    std::cout << "\nYour Effort points have been saved!\n";
+}
+
 // Determine the primary stat used for an attack.
-// Include both Life Form and equipment bonuses.
+// Include Life Form and equipped equipment bonuses.
 int attackAbility(const Player& player) {
+
+    // Get bonuses from the selected Life Form.
     StatBonuses race = getLifeFormBonuses(player);
 
+    // Get bonuses from currently equipped items.
+    StatBonuses equipment = getEquipmentBonuses(player);
+
     switch (player.type) {
+
         case CharacterType::Warrior:
             return getTotalStat(
                 player.strength,
                 race.strength,
-                player.equipment.strength
+                equipment.strength
             );
 
         case CharacterType::Hunter:
@@ -157,92 +228,105 @@ int attackAbility(const Player& player) {
             return getTotalStat(
                 player.dexterity,
                 race.dexterity,
-                player.equipment.dexterity
+                equipment.dexterity
             );
 
         case CharacterType::Bard:
             return getTotalStat(
                 player.charisma,
                 race.charisma,
-                player.equipment.charisma
+                equipment.charisma
             );
 
         case CharacterType::Mage:
             return getTotalStat(
                 player.intelligence,
                 race.intelligence,
-                player.equipment.intelligence
+                equipment.intelligence
             );
 
         case CharacterType::Priest:
             return getTotalStat(
                 player.wisdom,
                 race.wisdom,
-                player.equipment.wisdom
+                equipment.wisdom
             );
-
-        default:
-            return player.strength;
     }
+
+    // Return Strength as a fallback.
+    return getTotalStat(
+        player.strength,
+        race.strength,
+        equipment.strength
+    );
 }
 
 // Display stats as TOTAL (WITHOUT EQUIPMENT).
 // Example: CHA: 15 (10) means 10 before equipment and +5 from equipment.
 void printPlayerStatus(const Player& player) {
+
+    // Get all bonuses from the player's Life Form.
     StatBonuses race = getLifeFormBonuses(player);
+
+    // Get all bonuses from currently equipped items.
+    StatBonuses equipment = getEquipmentBonuses(player);
 
     std::cout << "\n========== CHARACTER STATUS ==========\n"
               << "Name: " << player.name << "\n"
               << "HP: " << player.hp << "/" << player.maxHp << "\n\n";
 
+    // Display the six stats.
     std::cout << "STATS:\n";
 
-    // Display Strength.
+    // Strength.
     std::cout << "STR: "
               << getTotalStat(player.strength, race.strength,
-                              player.equipment.strength)
+                              equipment.strength)
               << " (" << player.strength + race.strength << ")\n";
 
-    // Display Dexterity.
+    // Dexterity.
     std::cout << "DEX: "
               << getTotalStat(player.dexterity, race.dexterity,
-                              player.equipment.dexterity)
+                              equipment.dexterity)
               << " (" << player.dexterity + race.dexterity << ")\n";
 
-    // Display Constitution.
+    // Constitution.
     std::cout << "CON: "
               << getTotalStat(player.constitution, race.constitution,
-                              player.equipment.constitution)
+                              equipment.constitution)
               << " (" << player.constitution + race.constitution << ")\n";
 
-    // Display Intelligence.
+    // Intelligence.
     std::cout << "INT: "
               << getTotalStat(player.intelligence, race.intelligence,
-                              player.equipment.intelligence)
+                              equipment.intelligence)
               << " (" << player.intelligence + race.intelligence << ")\n";
 
-    // Display Wisdom.
+    // Wisdom.
     std::cout << "WIS: "
               << getTotalStat(player.wisdom, race.wisdom,
-                              player.equipment.wisdom)
+                              equipment.wisdom)
               << " (" << player.wisdom + race.wisdom << ")\n";
 
-    // Display Charisma.
+    // Charisma.
     std::cout << "CHA: "
               << getTotalStat(player.charisma, race.charisma,
-                              player.equipment.charisma)
+                              equipment.charisma)
               << " (" << player.charisma + race.charisma << ")\n";
 
-    // Display special Effort bonuses from the player's Life Form.
-    if (player.magicEffortBonus > 0) {
-        std::cout << "\nMagic Effort: +"
-                  << player.magicEffortBonus << "\n";
-    }
+    // Display the player's Effort values, including Life Form bonuses.
+    std::cout << "\nEFFORT:\n"
+              << "Basic: "
+              << player.basicEffort << "\n"
+              << "Weapons & Tools: "
+              << player.weaponsToolsEffort << "\n"
+              << "Guns: "
+              << player.gunsEffort + player.gunEffortBonus << "\n"
+              << "Magic & Energy: "
+              << player.magicEnergyEffort + player.magicEffortBonus << "\n";
 
-    if (player.gunEffortBonus > 0) {
-        std::cout << "\nGun Effort: +"
-                  << player.gunEffortBonus << "\n";
-    }
+    // Display Defense using the current CON and equipped armor.
+    std::cout << "\nDefense: " << calculateDefense(player) << "\n";
 
     std::cout << "======================================\n";
 }
