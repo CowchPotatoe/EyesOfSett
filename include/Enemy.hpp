@@ -11,14 +11,12 @@ struct Enemy {
     int hp = 1;
     int maxHp = 1;
     int rollBonus = 0;
-    int defense = 0;
-    int stunRounds = 0;
-    int provokedPlayer = -1; // Player index challenged by the Provoker ability.
-    bool alive = true;
+    int damageDie = 4;
 };
 
 Enemy makeShambler();
 Enemy makeGraveSlime();
-Enemy makeSarvas(int hp = 40);
+// The short solo version uses 18 HP for the final boss.
+Enemy makeSarvas(int hp = 18);
 
 #endif

@@ -1,34 +1,28 @@
 #include "Player.hpp"
-#include "Inventory.hpp"
 
+#include <algorithm>
 #include <iostream>
 
-// Return the stat bonuses provided by the player's Life Form.
+// Return the fixed stat bonuses for the selected Alfheim Life Form.
 StatBonuses getLifeFormBonuses(const Player& player) {
-
     StatBonuses bonuses;
 
     switch (player.lifeForm) {
-
         case LifeForm::Human:
             bonuses.intelligence = 1;
             bonuses.charisma = 1;
             break;
-
         case LifeForm::Dwarf:
             bonuses.strength = 1;
             bonuses.constitution = 1;
             break;
-
         case LifeForm::Elf:
             bonuses.dexterity = 1;
             bonuses.charisma = 1;
             break;
-
         case LifeForm::Torton:
             bonuses.constitution = 1;
             break;
-
         case LifeForm::Gerblin:
             bonuses.dexterity = 1;
             break;
@@ -37,129 +31,68 @@ StatBonuses getLifeFormBonuses(const Player& player) {
     return bonuses;
 }
 
-// Calculate a stat from its base value, Life Form bonus,
-// and currently equipped item bonuses.
-int getTotalStat(
-    int startingStat,
-    int lifeFormBonus,
-    int equipmentBonus
-) {
-    return startingStat + lifeFormBonus + equipmentBonus;
-}
+// Combine the base stat, Life Form bonus, and carried gear bonus (maximum +10).
+int getStat(const Player& player, Stat stat) {
+    const StatBonuses life = getLifeFormBonuses(player);
+    int base = 0;
+    int lifeBonus = 0;
 
-// Determine the primary stat used for an attack.
-// Include Life Form and equipped equipment bonuses.
-int attackAbility(const Player& player) {
-
-    StatBonuses race = getLifeFormBonuses(player);
-    StatBonuses equipment = getEquipmentBonuses(player);
-
-    switch (player.type) {
-
-        case CharacterType::Warrior:
-            return getTotalStat(
-                player.strength,
-                race.strength,
-                equipment.strength
-            );
-
-        case CharacterType::Hunter:
-        case CharacterType::Shadow:
-            return getTotalStat(
-                player.dexterity,
-                race.dexterity,
-                equipment.dexterity
-            );
-
-        case CharacterType::Bard:
-            return getTotalStat(
-                player.charisma,
-                race.charisma,
-                equipment.charisma
-            );
-
-        case CharacterType::Mage:
-            return getTotalStat(
-                player.intelligence,
-                race.intelligence,
-                equipment.intelligence
-            );
-
-        case CharacterType::Priest:
-            return getTotalStat(
-                player.wisdom,
-                race.wisdom,
-                equipment.wisdom
-            );
+    switch (stat) {
+        case Stat::Strength:
+            base = player.strength;
+            lifeBonus = life.strength;
+            break;
+        case Stat::Dexterity:
+            base = player.dexterity;
+            lifeBonus = life.dexterity;
+            break;
+        case Stat::Constitution:
+            base = player.constitution;
+            lifeBonus = life.constitution;
+            break;
+        case Stat::Intelligence:
+            base = player.intelligence;
+            lifeBonus = life.intelligence;
+            break;
+        case Stat::Wisdom:
+            base = player.wisdom;
+            lifeBonus = life.wisdom;
+            break;
+        case Stat::Charisma:
+            base = player.charisma;
+            lifeBonus = life.charisma;
+            break;
+        case Stat::None:
+            return 0;
     }
 
-    // Return Strength as a fallback.
-    return getTotalStat(
-        player.strength,
-        race.strength,
-        equipment.strength
-    );
+    int lootBonus = 0;
+    for (const Item& item : player.inventory.items) {
+        if (item.statBonus == stat) {
+            lootBonus += item.statBonusAmount * item.quantity;
+        }
+    }
+
+    return std::min(10, base + lifeBonus + lootBonus);
 }
 
-// Display stats as TOTAL (WITHOUT EQUIPMENT).
-// Example: CHA: 15 (10) means 10 before equipment and +5 from equipment.
+// The ICRPG Defense value is CON plus armor. This small story uses CON only.
+int getDefense(const Player& player) {
+    return std::min(10, getStat(player, Stat::Constitution));
+}
+
+// Display character information only; Inventory has its own menu option.
 void printPlayerStatus(const Player& player) {
+    std::cout << "\n========== CHARACTER =========="
+              << "\nName: " << player.name
+              << "\nHP: " << player.hp << "/" << player.maxHp
+              << "\nSTR: " << getStat(player, Stat::Strength)
+              << "  DEX: " << getStat(player, Stat::Dexterity)
+              << "  CON: " << getStat(player, Stat::Constitution)
+              << "\nINT: " << getStat(player, Stat::Intelligence)
+              << "  WIS: " << getStat(player, Stat::Wisdom)
+              << "  CHA: " << getStat(player, Stat::Charisma)
+              << "\nDefense: " << getDefense(player)
+              << "\n===============================\n";
 
-    StatBonuses race = getLifeFormBonuses(player);
-    StatBonuses equipment = getEquipmentBonuses(player);
-
-    std::cout << "\n========== CHARACTER STATUS ==========\n"
-              << "Name: " << player.name << "\n"
-              << "HP: " << player.hp << "/" << player.maxHp << "\n"
-              << "Starting Ability: " << player.startingAbility << "\n"
-              << "Starting Loot: " << player.startingLoot << "\n";
-
-    // Display the six stats.
-    std::cout << "\nSTATS:\n";
-
-    std::cout << "STR: "
-              << getTotalStat(player.strength, race.strength,
-                              equipment.strength)
-              << " (" << player.strength + race.strength << ")\n";
-
-    std::cout << "DEX: "
-              << getTotalStat(player.dexterity, race.dexterity,
-                              equipment.dexterity)
-              << " (" << player.dexterity + race.dexterity << ")\n";
-
-    std::cout << "CON: "
-              << getTotalStat(player.constitution, race.constitution,
-                              equipment.constitution)
-              << " (" << player.constitution + race.constitution << ")\n";
-
-    std::cout << "INT: "
-              << getTotalStat(player.intelligence, race.intelligence,
-                              equipment.intelligence)
-              << " (" << player.intelligence + race.intelligence << ")\n";
-
-    std::cout << "WIS: "
-              << getTotalStat(player.wisdom, race.wisdom,
-                              equipment.wisdom)
-              << " (" << player.wisdom + race.wisdom << ")\n";
-
-    std::cout << "CHA: "
-              << getTotalStat(player.charisma, race.charisma,
-                              equipment.charisma)
-              << " (" << player.charisma + race.charisma << ")\n";
-
-    // Display the player's Effort values, including Life Form bonuses.
-    std::cout << "\nEFFORT:\n"
-              << "Basic: "
-              << player.basicEffort << "\n"
-              << "Weapons & Tools: "
-              << player.weaponsToolsEffort << "\n"
-              << "Guns: "
-              << player.gunsEffort + player.gunEffortBonus << "\n"
-              << "Magic & Energy: "
-              << player.magicEnergyEffort + player.magicEffortBonus << "\n";
-
-    // Display Defense using CON and equipped armor.
-    std::cout << "\nDefense: " << calculateDefense(player) << "\n";
-
-    std::cout << "======================================\n";
 }

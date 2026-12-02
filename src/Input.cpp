@@ -20,17 +20,27 @@ int readInt(const std::string& prompt, int minimum, int maximum) {
     }
 }
 
-// Read yes or no. Pressing Enter defaults to yes.
+// Read yes or no. Pressing Enter defaults to Yes.
 bool readYesNo(const std::string& prompt) {
     std::string answer;
-    std::cout << prompt << " Yes/No: ";
-    std::getline(std::cin, answer);
-    // Empty input means yes.
-    if (answer.empty() || answer == "y" || answer == "Y" ||
-        answer == "yes" || answer == "Yes" || answer == "YES") {
-        return true;
+
+    while (true) {
+        std::cout << prompt << " [Y/n]: ";
+        std::getline(std::cin, answer);
+
+        // An empty answer means Yes, making the default quick and convenient.
+        if (answer.empty() || answer == "y" || answer == "Y" ||
+            answer == "yes" || answer == "Yes" || answer == "YES") {
+            return true;
+        }
+
+        if (answer == "n" || answer == "N" ||
+            answer == "no" || answer == "No" || answer == "NO") {
+            return false;
+        }
+
+        std::cout << "Please enter Y or N. Press Enter for Yes.\n";
     }
-    return false;
 }
 
 // Wait for the player to press Enter.

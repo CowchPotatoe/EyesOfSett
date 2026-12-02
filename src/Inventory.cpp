@@ -1,194 +1,169 @@
 #include "Inventory.hpp"
+
+#include "Dice.hpp"
 #include "Input.hpp"
 
+#include <algorithm>
 #include <iostream>
 
-// Add an item to the carried inventory.
-void addItem(Player& player, const Item& item) {
+namespace {
 
-    // Make sure the player has room for another item.
-    if (player.inventory.carried.size() >= player.inventory.maxCarried) {
-        std::cout << "\nYour inventory is full!\n";
-        return;
+// Return the short stat label shown beside a simple stat-boosting drop.
+const char* statLabel(Stat stat) {
+    switch (stat) {
+        case Stat::Strength: return "STR";
+        case Stat::Dexterity: return "DEX";
+        case Stat::Constitution: return "CON";
+        case Stat::Intelligence: return "INT";
+        case Stat::Wisdom: return "WIS";
+        case Stat::Charisma: return "CHA";
+        case Stat::None: return "";
     }
-
-    player.inventory.carried.push_back(item);
-
-    std::cout << "\nYou received: " << item.name << "\n";
+    return "";
 }
 
-// Display everything the player is carrying and has equipped.
-void printInventory(const Player& player) {
+} // namespace
 
-    std::cout << "\n========== INVENTORY ==========\n";
-
-    // Display carried items.
-    std::cout << "\nCARRIED ITEMS:\n";
-
-    if (player.inventory.carried.empty()) {
-        std::cout << "No items.\n";
+// Add an item, stacking consumables when the hero already has one.
+bool addItem(Player& player, const Item& item) {
+    // Bandages share one inventory slot and increase their quantity.
+    for (Item& current : player.inventory.items) {
+        if (current.name == item.name && current.type == ItemType::Consumable) {
+            current.quantity += item.quantity;
+            std::cout << "\nAdded " << item.name << " x" << item.quantity << ".\n";
+            return true;
+        }
     }
-    else {
-        for (int i = 0; i < player.inventory.carried.size(); i++) {
-            const Item& item = player.inventory.carried[i];
 
-            std::cout << i + 1 << ". " << item.name;
+    // Do not add a new item if all ten inventory slots are occupied.
+    if (static_cast<int>(player.inventory.items.size()) >= player.inventory.maxItems) {
+        std::cout << "\nYour inventory is full. You cannot carry " << item.name << ".\n";
+        return false;
+    }
 
+    player.inventory.items.push_back(item);
+    std::cout << "\nYou received: " << item.name << "\n";
+    return true;
+}
+
+// Check whether the hero owns at least one item with this name.
+bool hasItem(const Player& player, const std::string& itemName) {
+    for (const Item& item : player.inventory.items) {
+        if (item.name == itemName && item.quantity > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Remove one copy of an item, deleting its inventory entry when quantity reaches zero.
+bool removeItem(Player& player, const std::string& itemName) {
+    for (auto it = player.inventory.items.begin(); it != player.inventory.items.end(); ++it) {
+        if (it->name == itemName) {
+            if (it->quantity > 1) {
+                --it->quantity;
+            } else {
+                player.inventory.items.erase(it);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+// Display each item and its actual effect without mixing it into the Stats screen.
+void printInventory(const Player& player) {
+    std::cout << "\n========== INVENTORY ==========";
+    if (player.inventory.items.empty()) {
+        std::cout << "\nNo items.\n";
+    } else {
+        for (const Item& item : player.inventory.items) {
+            std::cout << "\n- " << item.name;
             if (item.quantity > 1) {
                 std::cout << " x" << item.quantity;
             }
+            if (item.healingAmount > 0) {
+                std::cout << " (heals 1D4 HP)";
+            }
+            if (item.statBonus != Stat::None) {
+                std::cout << " (+" << item.statBonusAmount << " "
+                          << statLabel(item.statBonus) << ")";
+            }
+        }
+        std::cout << "\n";
+    }
 
-            std::cout << "\n";
+    std::cout << "Slots: " << player.inventory.items.size()
+              << "/" << player.inventory.maxItems << "\n"
+              << "===============================\n";
+}
+
+// Use one bandage to restore a random 1D4 HP, without exceeding maximum HP.
+bool useBandage(Player& player) {
+    if (!hasItem(player, "Healing Bandage")) {
+        std::cout << "\nYou do not have a healing bandage.\n";
+        return false;
+    }
+
+    if (player.hp >= player.maxHp) {
+        std::cout << "\nYou are already at full HP. Save the bandage.\n";
+        return false;
+    }
+
+    removeItem(player, "Healing Bandage");
+    const int healed = rollD4();
+    const int oldHp = player.hp;
+    player.hp = std::min(player.maxHp, player.hp + healed);
+
+    std::cout << "\nYou use a healing bandage and recover "
+              << player.hp - oldHp << " HP.\n";
+    std::cout << "HP: " << player.hp << "/" << player.maxHp << "\n";
+    return true;
+}
+
+// Let the player use healing bandages directly from the Inventory screen.
+// In combat, using one bandage immediately ends the player's turn.
+bool manageInventory(Player& player, bool spendTurnWhenUsed) {
+    bool usedBandage = false;
+
+    while (true) {
+        // Refresh the item list after each use so the remaining quantity is clear.
+        printInventory(player);
+
+        const bool ownsBandage = hasItem(player, "Healing Bandage");
+        const bool canHeal = ownsBandage && player.hp < player.maxHp;
+
+        if (canHeal) {
+            std::cout << "\n1. Use a healing bandage\n"
+                      << "0. Back\n";
+
+            const int choice = readInt("Choose: ", 0, 1);
+            if (choice == 0) {
+                return usedBandage;
+            }
+
+            // A successful use consumes one bandage and restores 1D4 HP.
+            if (useBandage(player)) {
+                usedBandage = true;
+
+                // Healing is an action in combat, so do not allow free extra turns.
+                if (spendTurnWhenUsed) {
+                    return true;
+                }
+            }
+        } else {
+            // If there is nothing usable, Back is the only available action.
+            if (ownsBandage && player.hp >= player.maxHp) {
+                std::cout << "\nYou are already at full HP. Save your bandages.\n";
+            }
+
+            std::cout << "\n0. Back\n";
+            if (readYesNo("Return to the menu?")) {
+                return usedBandage;
+            }
+
+            // Answering No keeps the player on the Inventory screen.
         }
     }
-
-    // Display equipped items.
-    std::cout << "\nEQUIPPED ITEMS:\n";
-
-    if (player.inventory.equipped.empty()) {
-        std::cout << "Nothing equipped.\n";
-    }
-    else {
-        for (int i = 0; i < player.inventory.equipped.size(); i++) {
-            const Item& item = player.inventory.equipped[i];
-
-            std::cout << i + 1 << ". " << item.name << "\n";
-        }
-    }
-
-    std::cout << "\nCarried: "
-              << player.inventory.carried.size() << "/"
-              << player.inventory.maxCarried << "\n";
-
-    std::cout << "Equipped: "
-              << player.inventory.equipped.size() << "/"
-              << player.inventory.maxEquipped << "\n";
-
-    std::cout << "===============================\n";
 }
 
-// Move an item from carried inventory to equipped items.
-void equipItem(Player& player) {
-
-    if (player.inventory.carried.empty()) {
-        std::cout << "\nYou have nothing to equip.\n";
-        return;
-    }
-
-    if (player.inventory.equipped.size() >= player.inventory.maxEquipped) {
-        std::cout << "\nYou cannot equip any more items.\n";
-        return;
-    }
-
-    printInventory(player);
-
-    const int choice = readInt(
-        "\nWhich item would you like to equip? ",
-        1,
-        static_cast<int>(player.inventory.carried.size())
-    );
-
-    // Convert the player's selection into a vector index.
-    int index = choice - 1;
-
-    // Copy the selected item into the equipped list.
-    player.inventory.equipped.push_back(
-        player.inventory.carried[index]
-    );
-
-    // Remove the item from the carried list.
-    player.inventory.carried.erase(
-        player.inventory.carried.begin() + index
-    );
-
-    std::cout << "\nItem equipped!\n";
-
-    // Update Defense after changing equipment.
-    player.defense = calculateDefense(player);
-}
-
-// Move an item from equipped items back to carried inventory.
-void unequipItem(Player& player) {
-
-    if (player.inventory.equipped.empty()) {
-        std::cout << "\nYou have nothing equipped.\n";
-        return;
-    }
-
-    if (player.inventory.carried.size() >= player.inventory.maxCarried) {
-        std::cout << "\nYour carried inventory is full.\n";
-        return;
-    }
-
-    printInventory(player);
-
-    const int choice = readInt(
-        "\nWhich item would you like to unequip? ",
-        1,
-        static_cast<int>(player.inventory.equipped.size())
-    );
-
-    // Convert the player's selection into a vector index.
-    int index = choice - 1;
-
-    // Return the selected item to the carried inventory.
-    player.inventory.carried.push_back(
-        player.inventory.equipped[index]
-    );
-
-    // Remove it from the equipped list.
-    player.inventory.equipped.erase(
-        player.inventory.equipped.begin() + index
-    );
-
-    std::cout << "\nItem unequipped!\n";
-
-    // Update Defense after changing equipment.
-    player.defense = calculateDefense(player);
-}
-
-// Add together the stat bonuses from all equipped items.
-StatBonuses getEquipmentBonuses(const Player& player) {
-
-    StatBonuses bonuses;
-
-    for (const Item& item : player.inventory.equipped) {
-        bonuses.strength += item.bonuses.strength;
-        bonuses.dexterity += item.bonuses.dexterity;
-        bonuses.constitution += item.bonuses.constitution;
-        bonuses.intelligence += item.bonuses.intelligence;
-        bonuses.wisdom += item.bonuses.wisdom;
-        bonuses.charisma += item.bonuses.charisma;
-    }
-
-    return bonuses;
-}
-
-// Calculate Defense from CON and equipped armor.
-// Defense cannot exceed +10.
-int calculateDefense(const Player& player) {
-    // Get the player's Life Form and equipment bonuses.
-    StatBonuses race = getLifeFormBonuses(player);
-    StatBonuses equipment = getEquipmentBonuses(player);
-    // Calculate the player's total Constitution.
-    int totalConstitution = getTotalStat(
-        player.constitution,
-        race.constitution,
-        equipment.constitution
-    );
-    int armorBonus = 0;
-    // Add the Defense bonus from each equipped armor item.
-    for (const Item& item : player.inventory.equipped) {
-
-        if (item.type == ItemType::Armor) {
-            armorBonus += item.defenseBonus;
-        }
-    }
-    int defense = totalConstitution + armorBonus;
-    // Defense cannot be higher than +10.
-    if (defense > 10) {
-        defense = 10;
-    }
-
-    return defense;
-}

@@ -4,26 +4,13 @@
 #include <string>
 #include <vector>
 
-// The five available Life Forms.
-enum class LifeForm {
-    Human = 1,
-    Dwarf,
-    Elf,
-    Torton,
-    Gerblin
-};
+// Life Forms and Character Types from the Alfheim Players' Guide.
+enum class LifeForm { Human = 1, Dwarf, Elf, Torton, Gerblin };
+enum class CharacterType { Warrior = 1, Hunter, Shadow, Bard, Mage, Priest };
 
-// The six available Character Types.
-enum class CharacterType {
-    Warrior = 1,
-    Hunter,
-    Shadow,
-    Bard,
-    Mage,
-    Priest
-};
+enum class Stat { None, Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma };
+enum class ItemType { Weapon, Consumable, Trinket };
 
-// Stores stat bonuses provided by equipment.
 struct StatBonuses {
     int strength = 0;
     int dexterity = 0;
@@ -33,52 +20,28 @@ struct StatBonuses {
     int charisma = 0;
 };
 
-// Different categories of items.
-enum class ItemType {
-    Weapon,
-    Armor,
-    Accessory,
-    Consumable,
-    Tool,
-    Other
-};
-
-// Stores information about one inventory item.
+// Items are deliberately simple: a name and one small effect.
 struct Item {
     std::string name;
-    ItemType type = ItemType::Other;
-
-    // Stat bonuses only apply while the item is equipped.
-    StatBonuses bonuses;
-
-    // Separate Defense bonus provided by armor.
-    int defenseBonus = 0;
-
-    // Quantity is useful for stackable items like bandages.
+    ItemType type = ItemType::Trinket;
+    int healingAmount = 0;
+    Stat statBonus = Stat::None;
+    int statBonusAmount = 0;
     int quantity = 1;
 };
 
-// Stores the player's carried and equipped items.
 struct Inventory {
-    std::vector<Item> carried;
-    std::vector<Item> equipped;
-
-    // Maximum number of items in each section.
-    int maxCarried = 10;
-    int maxEquipped = 10;
+    std::vector<Item> items;
+    int maxItems = 10;
 };
 
-// Stores the player's character information.
 struct Player {
-
-    // Basic character information.
     std::string name;
+    std::string story;
     LifeForm lifeForm = LifeForm::Human;
     CharacterType type = CharacterType::Warrior;
-    std::string story;
 
-    // Base stats.
-    // The player distributes 6 points among these six stats.
+    // Six base stats. Life Form and loot bonuses are added by getStat().
     int strength = 0;
     int dexterity = 0;
     int constitution = 0;
@@ -86,42 +49,25 @@ struct Player {
     int wisdom = 0;
     int charisma = 0;
 
-    // The player's carried and equipped items.
-    Inventory inventory;
-
-    // Character resources.
-    int hp = 10;
-    int maxHp = 10;
-
-    // Defense is CON plus equipped armor, up to +10.
-    int defense = 0;
-
-    // Additional Effort bonuses provided by Life Forms.
-    int magicEffortBonus = 0;
-    int gunEffortBonus = 0;
-
-    // Starting choices based on Character Type.
-    std::string startingAbility;
-    std::string startingLoot;
-
-    // Four Effort types.
-    // The player distributes 4 points among these categories.
+    // Effort points assigned during character creation.
     int basicEffort = 0;
     int weaponsToolsEffort = 0;
     int gunsEffort = 0;
     int magicEnergyEffort = 0;
+
+    // Life Form Effort bonuses.
+    int gunEffortBonus = 0;
+    int magicEffortBonus = 0;
+
+    int hp = 10;
+    int maxHp = 10;
+    bool offeredBlood = false;
+    Inventory inventory;
 };
 
-// Calculate bonuses provided by a Life Form.
 StatBonuses getLifeFormBonuses(const Player& player);
-
-// Calculate a stat using its base, Life Form, and equipment bonuses.
-int getTotalStat(int startingStat, int lifeFormBonus, int equipmentBonus);
-
-// Calculate the player's primary attack stat.
-int attackAbility(const Player& player);
-
-// Display character information and current stats.
+int getStat(const Player& player, Stat stat);
+int getDefense(const Player& player);
 void printPlayerStatus(const Player& player);
 
-#endif // PLAYER_HPP
+#endif
