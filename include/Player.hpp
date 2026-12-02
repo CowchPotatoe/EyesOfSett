@@ -23,7 +23,7 @@ enum class CharacterType {
     Priest
 };
 
-// Stores stat bonuses provided by equipped equipment.
+// Stores stat bonuses provided by equipment.
 struct StatBonuses {
     int strength = 0;
     int dexterity = 0;
@@ -47,10 +47,13 @@ enum class ItemType {
 struct Item {
     std::string name;
     ItemType type = ItemType::Other;
+
     // Stat bonuses only apply while the item is equipped.
     StatBonuses bonuses;
+
     // Separate Defense bonus provided by armor.
     int defenseBonus = 0;
+
     // Quantity is useful for stackable items like bandages.
     int quantity = 1;
 };
@@ -59,6 +62,7 @@ struct Item {
 struct Inventory {
     std::vector<Item> carried;
     std::vector<Item> equipped;
+
     // Maximum number of items in each section.
     int maxCarried = 10;
     int maxEquipped = 10;
@@ -66,6 +70,7 @@ struct Inventory {
 
 // Stores the player's character information.
 struct Player {
+
     // Basic character information.
     std::string name;
     LifeForm lifeForm = LifeForm::Human;
@@ -74,24 +79,27 @@ struct Player {
 
     // Base stats.
     // The player distributes 6 points among these six stats.
-    // Life Form and equipment bonuses are calculated separately.
     int strength = 0;
     int dexterity = 0;
     int constitution = 0;
     int intelligence = 0;
     int wisdom = 0;
     int charisma = 0;
+
     // The player's carried and equipped items.
     Inventory inventory;
+
     // Character resources.
     int hp = 10;
     int maxHp = 10;
+
     // Defense is CON plus equipped armor, up to +10.
     int defense = 0;
-    // Additional Effort bonuses from the player's Life Form.
+
+    // Additional Effort bonuses provided by Life Forms.
     int magicEffortBonus = 0;
     int gunEffortBonus = 0;
-    
+
     // Starting choices based on Character Type.
     std::string startingAbility;
     std::string startingLoot;
@@ -110,17 +118,10 @@ StatBonuses getLifeFormBonuses(const Player& player);
 // Calculate a stat using its base, Life Form, and equipment bonuses.
 int getTotalStat(int startingStat, int lifeFormBonus, int equipmentBonus);
 
-// Character creation.
-void chooseLifeForm(Player& player);
-void chooseCharacterType(Player& player);
-void chooseStory(Player& player);
-void distributeStatPoints(Player& player);
-void distributeEffortPoints(Player& player);
+// Calculate the player's primary attack stat.
+int attackAbility(const Player& player);
 
 // Display character information and current stats.
 void printPlayerStatus(const Player& player);
-
-// Calculate the player's primary attack stat.
-int attackAbility(const Player& player);
 
 #endif // PLAYER_HPP
