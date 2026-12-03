@@ -111,7 +111,7 @@ bool hallOfSacrificeScene(Player& player) {
             actionCodes.push_back(2);
         }
         if (!triedIntelligence) {
-            choices.push_back("Find a clever way through with INT");
+            choices.push_back("Study the sealed door for a hidden mechanism (INT)");
             actionCodes.push_back(3);
         }
         if (choices.empty()) {
@@ -142,8 +142,9 @@ bool hallOfSacrificeScene(Player& player) {
         } else if (action == 3) {
             triedIntelligence = true;
             if (statCheck(player, Stat::Intelligence, 13,
-                          "Roll INT to find a clever way through.")) {
-                std::cout << "You discover a hidden release and open the door.\n";
+                          "You study the carved snake jaws and the worn ring on the door.")) {
+                std::cout << "A loose stone set into a snake's jaw clicks under your fingers, "
+                          << "and the sealed door grinds open.\n";
                 break;
             }
         }
@@ -169,7 +170,7 @@ bool lapisMazeScene(Player& player) {
 
     const std::vector<std::string> firstChoices = {
         "Sneak past using DEX",
-        "Create a distraction using INT",
+        "Lure the hoard away with a trick (INT)",
         "Fight the creatures"
     };
     const int firstChoice = readGameChoice("What do you do? ", firstChoices, player);
@@ -183,7 +184,7 @@ bool lapisMazeScene(Player& player) {
     const int firstTarget = 9; // An EASY-style target gives a solo hero a fair chance.
     const std::string firstDescription = (firstChoice == 1)
         ? "Roll DEX to sneak between the pillars."
-        : "Roll INT to draw the creatures away with a distraction.";
+        : "Roll INT to lure the hoard away with a cunning trick.";
 
     if (statCheck(player, firstStat, firstTarget, firstDescription)) {
         std::cout << "You slip through the maze without being noticed.\n";
@@ -193,7 +194,7 @@ bool lapisMazeScene(Player& player) {
     // The player can try the other non-combat route before being forced to fight.
     const bool firstWasDexterity = (firstChoice == 1);
     const std::vector<std::string> secondChoices = {
-        firstWasDexterity ? "Try a distraction with INT" : "Try sneaking with DEX",
+        firstWasDexterity ? "Try luring the hoard away with INT" : "Try sneaking with DEX",
         "Fight the creatures"
     };
     std::cout << "\nThe creatures begin to stir, but you still have time to try another way.\n";
@@ -202,7 +203,7 @@ bool lapisMazeScene(Player& player) {
     if (secondChoice == 1) {
         const Stat secondStat = firstWasDexterity ? Stat::Intelligence : Stat::Dexterity;
         const std::string secondDescription = firstWasDexterity
-            ? "Roll INT to distract the hoard."
+            ? "Roll INT to lure the hoard away with a trick."
             : "Roll DEX to sneak past the hoard.";
         if (statCheck(player, secondStat, firstTarget, secondDescription)) {
             std::cout << "The second attempt works. You reach the far doors safely.\n";

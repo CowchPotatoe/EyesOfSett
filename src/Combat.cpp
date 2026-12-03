@@ -20,28 +20,6 @@ int livingEnemyCount(const std::vector<Enemy>& enemies) {
     return count;
 }
 
-// Convert the visible target number into its position in the enemy vector.
-int selectedEnemyIndex(const std::vector<Enemy>& enemies, int selection) {
-    int visibleNumber = 0;
-    for (int i = 0; i < static_cast<int>(enemies.size()); ++i) {
-        if (enemies[i].hp > 0 && ++visibleNumber == selection) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// Return a menu label for each living enemy so the player can choose a target.
-std::vector<std::string> enemyTargetOptions(const std::vector<Enemy>& enemies) {
-    std::vector<std::string> options;
-    for (const Enemy& enemy : enemies) {
-        if (enemy.hp > 0) {
-            options.push_back(enemy.name + " (" + std::to_string(enemy.hp) + " HP)");
-        }
-    }
-    return options;
-}
-
 // Resolve one sword attack. A natural 20 adds Ultimate Effort (D12).
 void playerAttack(Player& player, Enemy& enemy, int target) {
     const int die = rollD20();
@@ -107,24 +85,27 @@ int nextAttackerIndex(const std::vector<Enemy>& enemies, int startAt) {
     return -1;
 }
 
-// Give the hero one turn: attack an enemy or use a bandage.
+// Give the hero one turn. Each living enemy has its own numbered attack entry,
+// so the player chooses the target in the same menu as the action.
 bool playerTurn(Player& player, std::vector<Enemy>& enemies) {
-    // The Inventory screen handles bandages. Using one consumes this combat turn.
-    const std::vector<std::string> actions = {"Attack"};
-    const int action = readGameChoice("Choose: ", actions, player, true);
+    std::vector<std::string> options;
+    std::vector<int> enemyIndexes;  // options[i] attacks enemies[enemyIndexes[i]]
 
-    if (action == -1) {
+    for (int i = 0; i < static_cast<int>(enemies.size()); ++i) {
+        if (enemies[i].hp > 0) {
+            options.push_back("Attack " + enemies[i].name + " (" +
+                              std::to_string(enemies[i].hp) + " HP)");
+            enemyIndexes.push_back(i);
+        }
+    }
+
+    // Bandages are used from Inventory, which spends this turn (returns -1).
+    const int choice = readGameChoice("Choose: ", options, player, true);
+    if (choice == -1) {
         return player.hp > 0;
     }
 
-    std::cout << "\nEnemies remaining:\n";
-    const std::vector<std::string> targets = enemyTargetOptions(enemies);
-    const int target = readGameChoice("Choose an enemy: ", targets, player);
-    const int index = selectedEnemyIndex(enemies, target);
-    if (index >= 0) {
-        playerAttack(player, enemies[index], 10);
-    }
-
+    playerAttack(player, enemies[enemyIndexes[choice - 1]], 10);
     return player.hp > 0;
 }
 
@@ -138,6 +119,11 @@ bool fightEnemies(Player& player, int shamblerCount, int slimeCount) {
     for (int i = 0; i < slimeCount; ++i) enemies.push_back(makeGraveSlime());
 
     if (enemies.empty()) return true;
+
+    // Number the monsters so the player can tell them apart in the attack menu.
+    for (int i = 0; i < static_cast<int>(enemies.size()); ++i) {
+        enemies[i].name += " " + std::to_string(i + 1);
+    }
 
     std::cout << "\nThe monsters close in!\n";
     int nextEnemy = 0;

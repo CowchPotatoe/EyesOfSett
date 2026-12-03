@@ -19,9 +19,9 @@ depending on your CMake generator.
 ## Story flow
 
 1. Create a hero and receive a sword.
-2. Visit Hal. Wander to the well or search for someone to talk to.
-3. Meet Lisette. A Charisma check determines how much she reveals.
-4. Investigate the poisoned well and travel to the ruins.
+2. Arrive in Hal. Choose to investigate the poisoned well (once) or talk to Lisette.
+3. Talking to Lisette makes a Charisma check that determines how much she reveals.
+4. Lisette points you west toward the ruins.
 5. Fight D4 Shamblers. Choose to loot, explore immediately, or quit.
 6. Shambler loot can include healing bandages and small stat-boosting gear.
 7. Find the secret entrance and enter the Hall of Sacrifice.
@@ -32,11 +32,13 @@ depending on your CMake generator.
 
 ## Menus
 
-Every story and combat menu lists its main choices first, followed by separate
-`Stats` and `Inventory` choices. Stats has a `Back` option. Inventory lets the
-hero use a Healing Bandage when hurt; when there is nothing to use, `Back` is
-the only option and the return prompt defaults to Yes when Enter is pressed.
-Using a bandage from Inventory during combat spends the hero's turn.
+Every story and combat menu lists its main choices first, followed by `Stats`
+and `Inventory`. Stats and Inventory return to the same menu when you press Enter.
+Inventory lets the hero type `1` to use a Healing Bandage when hurt. Using a
+bandage from Inventory during combat spends the hero's turn.
+
+In combat, each living enemy has its own numbered entry, such as
+`Attack Shambler 2 (1 HP)`, so you pick a target in the same menu as the attack.
 
 ## Simple rules
 

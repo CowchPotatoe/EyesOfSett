@@ -60,7 +60,16 @@ void runGame() {
     clearScreen();
     art::entombed();
     std::cout << "\nAt the center of the underground pyramid, a figure stirs beside the Eyes of Sett.\n";
+    pauseForEnter();
+
+    // Sarvas gets his own screen and a short moment of dramatic narration.
+    clearScreen();
     art::sarvas();
+    std::cout << "\nThe chamber falls silent. One by one, the slime-cubes stop moving.\n"
+              << "The Eyes of Sett flare with pale light, and a cold, patient voice\n"
+              << "drifts through the stone: \"You have come a long way to die.\"\n"
+              << "A tall shape steps out of the shadows, scales glinting, and draws its blade.\n";
+    pauseForEnter();
 
     if (fightSarvas(player)) {
         clearScreen();

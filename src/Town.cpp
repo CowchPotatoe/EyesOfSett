@@ -6,16 +6,26 @@
 #include "Input.hpp"
 
 #include <iostream>
+#include <string>
 #include <vector>
+
+// Town scene: the hero arrives in Hal, looks into the poisoned well, and then
+// talks to Lisette. Talking to Lisette is the last step, and it leads to the ruins.
+//
+// The town is a hub menu. "Investigate the well" can be chosen once. After it
+// is used, it disappears from the menu, and "Talk to Lisette" is the only choice.
 
 namespace {
 
-// Lisette reveals more of the adventure when the hero earns her trust.
+// Lisette makes a Charisma check. The result decides how much she reveals.
 void talkToLisette(const Player& player) {
+    clearScreen();
     art::liette();
-    std::cout << "\nLisette, a worried villager, studies you carefully.\n"
-              << "She asks whether you truly intend to help Hal.\n";
+    std::cout << "\nLisette, a worried villager with dust on her cloak, steps up beside you.\n"
+              << "\"You are not from Hal, are you? Good. Tell me honestly: do you truly "
+              << "intend to help us?\"\n";
 
+    // Roll D20 + Charisma to see how much Lisette trusts the hero.
     const int roll = rollD20();
     const int charisma = getStat(player, Stat::Charisma);
     const int total = roll + charisma;
@@ -23,76 +33,83 @@ void talkToLisette(const Player& player) {
     std::cout << "\nCharisma check: D20 " << roll << " + CHA " << charisma
               << " = " << total << "\n";
 
-    // Charisma determines how much of the danger Lisette is willing to share.
     if (total >= 20) {
-        std::cout << "Lisette trusts you completely.\n"
-                  << "\"The evil below is Sarvas, an ancient servant of the Snake Gods. "
-                  << "He is waking beneath the ruins and poisoning our water.\"\n";
+        std::cout << "Lisette holds your gaze and does not look away.\n"
+                  << "\"Then you deserve the truth. The evil below is Sarvas, an ancient "
+                  << "servant of the Snake Gods. He is waking beneath the ruins, and he is "
+                  << "poisoning our water.\"\n";
     } else if (total >= 15) {
-        std::cout << "Lisette lowers her voice.\n"
-                  << "\"The old ruins west of Hal are full of shambling dead. "
-                  << "A stairway below them leads to a hall of snake statues and "
-                  << "a strange maze. Something terrible waits beyond.\"\n";
+        std::cout << "Lisette glances around, then lowers her voice.\n"
+                  << "\"The old ruins west of Hal are full of shambling dead. Beneath them, "
+                  << "a stairway leads to a hall of snake statues and a strange maze. "
+                  << "Something terrible waits beyond that.\"\n";
     } else if (total >= 10) {
         std::cout << "Lisette seems relieved that you are listening.\n"
-                  << "\"The water is poisoned. The old ruins west of town may hold "
-                  << "the cause. People have seen the dead walking there.\"\n";
+                  << "\"The water is poisoned. The old ruins west of town may hold the "
+                  << "cause. People have seen the dead walking there.\"\n";
     } else {
-        std::cout << "Lisette is cautious, but gives you one useful clue.\n"
-                  << "\"Start at the village well. The water has turned foul. "
-                  << "Whatever did this came from below.\"\n";
+        std::cout << "Lisette is wary and answers with few words.\n"
+                  << "\"I cannot say much. Whatever poisoned the water came from below. "
+                  << "That is all I know.\"\n";
     }
 }
 
-// Show the black water and strange polyps inside Hal's well.
+// Show the central well and describe what the hero sees.
 void investigateWell() {
+    clearScreen();
     art::halWell();
-    std::cout << "\nYou lean over the well and investigate its dark water.\n"
-              << "Black goo bubbles up from the spring. Odd, spore-like polyps "
-              << "cling to the stone below the waterline.\n"
-              << "The spring is poisoned by something beneath the ruins.\n";
+    std::cout << "\nYou lean over the central well. The stone rim is cracked and slick, "
+              << "and an empty bucket hangs from a frayed rope.\n"
+              << "The water is dark and smells of rot and iron. Black goo bubbles up "
+              << "from the spring in slow, heavy pulses.\n"
+              << "Odd, spore-like polyps cling to the stone just below the waterline. "
+              << "They are pale and swollen, and they seem to shift when you look at them.\n"
+              << "Whatever is poisoning Hal is rising from beneath the ruins to the west.\n";
 }
 
 } // namespace
 
-// Both ways of exploring Hal lead to the well and Lisette.
+// The town and well scene. Returns true when the hero is ready to head for the ruins.
 bool townAndWellScene(Player& player) {
     clearScreen();
     art::halVillage();
     std::cout << "\nYou arrive in Hal. The villagers look sick, thirsty, and afraid.\n"
-              << "The central well bubbles strangely, and people whisper about "
-              << "the poisoned water.\n";
+              << "Whispers spread about the central well and its poisoned water.\n"
+              << "A woman named Lisette watches you from the edge of the square.\n";
 
-    const std::vector<std::string> townChoices = {
-        "Wander through the town",
-        "Search for someone to talk to"
-    };
-    const int choice = readGameChoice("What do you do? ", townChoices, player);
+    // Once the well has been investigated, this flag removes that option from the menu.
+    bool investigatedWell = false;
 
-    if (choice == 1) {
-        std::cout << "\nYou wander through Hal's narrow stone streets and find the well.\n";
+    while (true) {
+        // Build this turn's menu. Each entry is paired with an action code:
+        // 1 = investigate the well, 2 = talk to Lisette.
+        std::vector<std::string> choices;
+        std::vector<int> actions;
+
+        if (!investigatedWell) {
+            choices.push_back("Investigate the well");
+            actions.push_back(1);
+        }
+        choices.push_back("Talk to Lisette");
+        actions.push_back(2);
+
+        const int picked = readGameChoice("What do you do? ", choices, player);
+
+        // Talking to Lisette ends the hub and moves the story toward the ruins.
+        if (actions[picked - 1] == 2) {
+            break;
+        }
+
+        // Investigating the well shows the description, then returns to the menu.
         investigateWell();
-        std::cout << "\nA villager named Lisette approaches you.\n";
-    } else {
-        std::cout << "\nYou ask around for someone who knows what is happening.\n"
-                  << "A villager named Lisette approaches and offers to help.\n";
-        talkToLisette(player);
-        std::cout << "\nLisette points you toward the central well.\n";
-        investigateWell();
+        investigatedWell = true;
     }
 
-    std::cout << "\nLisette waits beside the well.\n";
-    const std::vector<std::string> lisetteChoices = {
-        "Ask Lisette for more information",
-        "Head toward the ruins"
-    };
-    const int next = readGameChoice("What do you do? ", lisetteChoices, player);
-
-    if (next == 1) {
-        talkToLisette(player);
-    }
+    talkToLisette(player);
 
     std::cout << "\nLisette points west, toward a stretch of sand-covered ruins.\n"
               << "\"That is where you must go. Find the source and save our water.\"\n";
+    pauseForEnter();
+
     return true;
 }

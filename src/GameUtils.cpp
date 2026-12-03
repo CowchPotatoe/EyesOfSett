@@ -52,10 +52,10 @@ int readGameChoice(const std::string& prompt,
         }
 
         if (choice == statsChoice) {
-            // Stats has a simple Back option that returns to the same menu.
+            // Stats stays on screen until Enter is pressed, then returns to the menu.
             printPlayerStatus(player);
-            std::cout << "\n0. Back\n";
-            readInt("Choose: ", 0, 0);
+            // Enter alone returns to the menu; there is nothing else to pick here.
+            pauseForEnter("Press Enter to return to the menu...");
         } else {
             // Inventory may also allow the player to use a healing bandage.
             const bool usedBandage = manageInventory(player, inventoryUseConsumesTurn);

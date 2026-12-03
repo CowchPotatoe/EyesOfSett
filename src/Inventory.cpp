@@ -121,49 +121,51 @@ bool useBandage(Player& player) {
     return true;
 }
 
-// Let the player use healing bandages directly from the Inventory screen.
+// Let the player use healing bandages from the Inventory screen.
+// Pressing Enter on its own always returns to the previous menu.
 // In combat, using one bandage immediately ends the player's turn.
 bool manageInventory(Player& player, bool spendTurnWhenUsed) {
     bool usedBandage = false;
 
     while (true) {
-        // Refresh the item list after each use so the remaining quantity is clear.
+        // Show the current items; the list refreshes after each change.
         printInventory(player);
 
         const bool ownsBandage = hasItem(player, "Healing Bandage");
         const bool canHeal = ownsBandage && player.hp < player.maxHp;
 
-        if (canHeal) {
-            std::cout << "\n1. Use a healing bandage\n"
-                      << "0. Back\n";
-
-            const int choice = readInt("Choose: ", 0, 1);
-            if (choice == 0) {
-                return usedBandage;
-            }
-
-            // A successful use consumes one bandage and restores 1D4 HP.
-            if (useBandage(player)) {
-                usedBandage = true;
-
-                // Healing is an action in combat, so do not allow free extra turns.
-                if (spendTurnWhenUsed) {
-                    return true;
-                }
-            }
-        } else {
-            // If there is nothing usable, Back is the only available action.
-            if (ownsBandage && player.hp >= player.maxHp) {
+        // Nothing can be used right now, so the only option is to return.
+        if (!canHeal) {
+            if (ownsBandage) {
                 std::cout << "\nYou are already at full HP. Save your bandages.\n";
             }
+            pauseForEnter("Press Enter to return to the menu...");
+            return usedBandage;
+        }
 
-            std::cout << "\n0. Back\n";
-            if (readYesNo("Return to the menu?")) {
-                return usedBandage;
+        std::cout << "\n1. Use a healing bandage\n"
+                  << "Type 1 to use a bandage, or press Enter to return to the menu: ";
+        std::string answer;
+        std::getline(std::cin, answer);
+
+        // Enter alone returns to the previous menu.
+        if (answer.empty()) {
+            return usedBandage;
+        }
+
+        if (answer != "1") {
+            std::cout << "Type 1 to use a bandage, or press Enter to go back.\n";
+            continue;
+        }
+
+        // A successful use consumes one bandage and restores 1D4 HP.
+        if (useBandage(player)) {
+            usedBandage = true;
+
+            // Healing is an action in combat, so do not allow free extra turns.
+            if (spendTurnWhenUsed) {
+                return true;
             }
-
-            // Answering No keeps the player on the Inventory screen.
         }
     }
 }
-

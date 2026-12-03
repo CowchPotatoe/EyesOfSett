@@ -44,8 +44,8 @@ bool readYesNo(const std::string& prompt) {
 }
 
 // Wait for the player to press Enter.
-void pauseForEnter() {
-    std::cout << "\nPress Enter to continue...";
+void pauseForEnter(const std::string& message) {
+    std::cout << "\n" << message;
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
