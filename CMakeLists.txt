@@ -20,6 +20,7 @@ add_executable(EyesOfSett
     src/Input.cpp
     src/Inventory.cpp
     src/Player.cpp
+    src/CharacterTypes.cpp
 )
 
 target_include_directories(EyesOfSett PRIVATE include)

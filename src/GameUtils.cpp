@@ -1,5 +1,6 @@
 #include "GameUtils.hpp"
 
+#include "CharacterTypes.hpp"
 #include "Dice.hpp"
 #include "Input.hpp"
 #include "Inventory.hpp"
@@ -10,7 +11,8 @@
 bool statCheck(const Player& player, Stat stat, int target,
                const std::string& description) {
     const int die = rollD20();
-    const int modifier = getStat(player, stat);
+    // The hero's Type can add a bonus to checks that use its key stat.
+    const int modifier = getStat(player, stat) + abilityCheckBonus(player, stat);
     const int total = die + modifier;
 
     std::cout << "\n" << description << "\n"

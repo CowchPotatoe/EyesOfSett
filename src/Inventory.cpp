@@ -1,5 +1,6 @@
 #include "Inventory.hpp"
 
+#include "CharacterTypes.hpp"
 #include "Dice.hpp"
 #include "Input.hpp"
 
@@ -111,7 +112,8 @@ bool useBandage(Player& player) {
     }
 
     removeItem(player, "Healing Bandage");
-    const int healed = rollD4();
+    // A Type can make bandages heal more (for example, the Priest's Healer).
+    const int healed = rollD4() + typeInfo(player.type).healBonus;
     const int oldHp = player.hp;
     player.hp = std::min(player.maxHp, player.hp + healed);
 

@@ -1,5 +1,7 @@
 #include "Player.hpp"
 
+#include "CharacterTypes.hpp"
+
 #include <algorithm>
 #include <iostream>
 
@@ -76,9 +78,10 @@ int getStat(const Player& player, Stat stat) {
     return std::min(10, base + lifeBonus + lootBonus);
 }
 
-// The ICRPG Defense value is CON plus armor. This small story uses CON only.
+// Defense is CON plus any bonus from the hero's Type (for example, the Warrior's Defender).
 int getDefense(const Player& player) {
-    return std::min(10, getStat(player, Stat::Constitution));
+    const int bonus = typeInfo(player.type).defenseBonus;
+    return std::min(10, getStat(player, Stat::Constitution) + bonus);
 }
 
 // Display character information only; Inventory has its own menu option.

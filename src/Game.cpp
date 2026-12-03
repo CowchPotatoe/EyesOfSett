@@ -19,7 +19,7 @@ void runGame() {
 
     Player player;
     createCharacter(player);
-    giveStartingSword(player);
+    giveStartingGear(player);
     printPlayerStatus(player);
     printInventory(player);
 

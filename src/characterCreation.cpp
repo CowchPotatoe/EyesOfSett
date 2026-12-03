@@ -1,19 +1,22 @@
 #include "characterCreation.hpp"
 
+#include "CharacterTypes.hpp"
 #include "Input.hpp"
 
+#include <cstddef>
 #include <iostream>
 #include <string>
 #include <vector>
 
 // Character creation follows the Index Card RPG Player's Guide, in order:
-//   1. Name, Life Form, Type, and a one-line story
+//   1. Name, Life Form, Type (which sets weapon, ability, and starting loot), and a one-line story
 //   2. Six STAT points, spread in any array
 //   3. Four EFFORT points for Basic, Weapons & Tools, Guns, and Magic & Energy
 //
-// Points are entered one at a time. The screen always shows how many points
-// are left, and the final entry takes whatever remains, so the totals are exact.
-// After each spread, a summary is shown and the player can keep it or redo it.
+// Each point spread asks one question per category. Once the points run out,
+// the remaining categories are set to 0 without asking again. The last category
+// always receives whatever is left, so the totals are exact. A summary then asks
+// the player to keep the numbers or try again.
 
 namespace {
 
@@ -32,13 +35,20 @@ std::string readRequiredLine(const std::string& prompt) {
         std::cout << prompt;
         // If input ends, return what we have so the program cannot loop forever.
         if (!std::getline(std::cin, line)) return line;
-        if (!line.empty()) return line;
+
+        // Drop control characters, such as arrow-key codes some terminals send.
+        std::string cleaned;
+        for (char c : line) {
+            if (static_cast<unsigned char>(c) >= 32) cleaned += c;
+        }
+        if (!cleaned.empty()) return cleaned;
         std::cout << "Please enter at least one character.\n";
     }
 }
 
 // Ask for a value for each slot in turn. The last slot receives the leftover
-// points automatically. Repeats until the player confirms the summary.
+// points. If the points run out early, the remaining slots are set to 0.
+// Repeats until the player confirms the summary.
 void spreadPoints(const std::string& title, std::vector<Slot>& slots, int total) {
     while (true) {
         std::cout << "\n" << title << " (" << total << " points to spread)\n";
@@ -52,6 +62,10 @@ void spreadPoints(const std::string& title, std::vector<Slot>& slots, int total)
                 // The final slot takes whatever is left, so the total is always exact.
                 *slot.value = left;
                 std::cout << "  " << slot.label << " receives the last " << left << " point(s).\n";
+            } else if (left == 0) {
+                // Nothing is left to give, so do not ask again.
+                *slot.value = 0;
+                std::cout << "  No points left for " << slot.label << ".\n";
             } else {
                 const std::string prompt = "  How many points for " + slot.label +
                                            "? (0-" + std::to_string(left) + "): ";
@@ -73,6 +87,19 @@ void spreadPoints(const std::string& title, std::vector<Slot>& slots, int total)
     }
 }
 
+// Show the weapon, ability, and loot the chosen Type starts with.
+void showTypeSummary(const Player& player) {
+    const TypeInfo& info = typeInfo(player.type);
+    std::cout << "\nStarting gear for a " << info.name << ":\n"
+              << "  Weapon:  " << info.weaponName << " (attacks with "
+              << statShortName(info.attackStat)
+              << (info.usesMagic ? ", magic damage D10)\n" : ", damage D6)\n")
+              << "  Ability: " << info.abilityName << " - " << info.abilityText << "\n"
+              << "  Loot:    " << info.lootName << " (+1 " << statShortName(info.lootStat)
+              << " while carried)\n"
+              << "  Basic:   Healing Bandage\n";
+}
+
 } // namespace
 
 // Choose a Life Form. Its stat or Effort bonus is applied automatically in getStat()
@@ -92,17 +119,17 @@ void chooseLifeForm(Player& player) {
     player.gunEffortBonus = (player.lifeForm == LifeForm::Gerblin) ? 1 : 0;
 }
 
-// Choose a Type. The Type describes the hero's role; it is shown on the sheet.
+// Choose a Type. The Type's name and tagline come from CharacterTypes.cpp,
+// and its starting gear is shown right after the choice.
 void chooseCharacterType(Player& player) {
-    std::cout << "\nChoose your Character Type:\n"
-              << "1. Warrior  - A master of steel who can take a beating.\n"
-              << "2. Hunter   - A marksman with a knack for survival.\n"
-              << "3. Shadow   - A master of stealth and subterfuge.\n"
-              << "4. Bard     - An inspiring and devious tale-teller.\n"
-              << "5. Mage     - A collector and conduit of arcane secrets.\n"
-              << "6. Priest   - A righteous avatar of divine might.\n";
+    std::cout << "\nChoose your Character Type:\n";
+    for (int number = 1; number <= 6; ++number) {
+        const TypeInfo& info = typeInfo(static_cast<CharacterType>(number));
+        std::cout << number << ". " << info.name << " - " << info.tagline << "\n";
+    }
 
     player.type = static_cast<CharacterType>(readInt("Selection: ", 1, 6));
+    showTypeSummary(player);
 }
 
 // Ask for the one-line story the Player's Guide asks for: what is happening now.
@@ -129,11 +156,10 @@ void distributeStatPoints(Player& player) {
     spreadPoints("STAT POINTS: put them where your concept lives", stats, 6);
 }
 
-// Spend the four EFFORT points one at a time. Each choice adds one point to a
-// category, and the screen always shows the points left and what each category
-// holds. Option 0 clears all points so the player can start over.
+// Spread the four EFFORT points. Effort is the extra die added to a successful
+// attack or task, so each point makes that category's roll bigger.
 void distributeEffortPoints(Player& player) {
-    const int totalPoints = 4;
+    std::cout << "\nEFFORT adds to your damage or success roll. Put points where you want bigger results.\n";
 
     std::vector<Slot> effort = {
         {"Basic (D4)", "Bare hands, raw muscle, and deciphering.", "", &player.basicEffort},
@@ -142,41 +168,7 @@ void distributeEffortPoints(Player& player) {
         {"Magic & Energy (D10)", "Spells, arcane energy, and healing magic.", player.magicEffortBonus ? "Life Form +1" : "", &player.magicEnergyEffort},
     };
 
-    while (true) {
-        // Each new attempt starts with every category at zero.
-        for (Slot& slot : effort) *slot.value = 0;
-        int left = totalPoints;
-
-        // Keep asking until every point has been placed.
-        while (left > 0) {
-            std::cout << "\nEFFORT POINTS: " << left << " left to spend\n";
-            for (std::size_t i = 0; i < effort.size(); ++i) {
-                const Slot& slot = effort[i];
-                std::cout << "  " << (i + 1) << ". " << slot.label << ": " << *slot.value;
-                if (!slot.bonus.empty()) std::cout << "  (" << slot.bonus << ")";
-                std::cout << "\n     " << slot.note << "\n";
-            }
-            std::cout << "  0. Start over\n";
-
-            const int pick = readInt("Add a point to which category? ", 0, static_cast<int>(effort.size()));
-            if (pick == 0) {
-                for (Slot& slot : effort) *slot.value = 0;
-                left = totalPoints;
-                continue;
-            }
-
-            *effort[pick - 1].value += 1;
-            --left;
-        }
-
-        std::cout << "\nYour choices:\n";
-        for (const Slot& slot : effort) {
-            std::cout << "  " << slot.label << ": " << *slot.value << "\n";
-        }
-
-        if (readYesNo("Keep these values?")) return;
-        std::cout << "Let's try that again.\n";
-    }
+    spreadPoints("EFFORT POINTS", effort, 4);
 }
 
 // Run character creation in the same order as the Player's Guide.

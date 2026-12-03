@@ -27,7 +27,7 @@ Enemy makeGraveSlime() {
 // Sarvas is scaled to two HEARTS because this version is designed for one hero.
 Enemy makeSarvas(int hp) {
     Enemy enemy;
-    enemy.name = "Sarvas the Ageless";
+    enemy.name = "Sarvas";
     enemy.kind = EnemyKind::Sarvas;
     enemy.hp = hp;
     enemy.maxHp = hp;

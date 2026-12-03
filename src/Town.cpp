@@ -1,6 +1,7 @@
 #include "Scenes.hpp"
 
 #include "AsciiArt.hpp"
+#include "CharacterTypes.hpp"
 #include "Dice.hpp"
 #include "GameUtils.hpp"
 #include "Input.hpp"
@@ -27,7 +28,8 @@ void talkToLisette(const Player& player) {
 
     // Roll D20 + Charisma to see how much Lisette trusts the hero.
     const int roll = rollD20();
-    const int charisma = getStat(player, Stat::Charisma);
+    // The hero's Type can add to Charisma checks (for example, the Bard's Thespian).
+    const int charisma = getStat(player, Stat::Charisma) + abilityCheckBonus(player, Stat::Charisma);
     const int total = roll + charisma;
 
     std::cout << "\nCharisma check: D20 " << roll << " + CHA " << charisma
@@ -75,7 +77,8 @@ bool townAndWellScene(Player& player) {
     art::halVillage();
     std::cout << "\nYou arrive in Hal. The villagers look sick, thirsty, and afraid.\n"
               << "Whispers spread about the central well and its poisoned water.\n"
-              << "A woman named Lisette watches you from the edge of the square.\n";
+              << "A woman named Lisette watches you from the edge of the square.\n"
+              << typeInfo(player.type).townNote << "\n";
 
     // Once the well has been investigated, this flag removes that option from the menu.
     bool investigatedWell = false;

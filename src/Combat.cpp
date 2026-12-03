@@ -1,5 +1,6 @@
 #include "Combat.hpp"
 
+#include "CharacterTypes.hpp"
 #include "Dice.hpp"
 #include "Enemy.hpp"
 #include "GameUtils.hpp"
@@ -20,14 +21,16 @@ int livingEnemyCount(const std::vector<Enemy>& enemies) {
     return count;
 }
 
-// Resolve one sword attack. A natural 20 adds Ultimate Effort (D12).
+// Resolve one attack with the hero's Type weapon. A natural 20 adds Ultimate Effort (D12).
 void playerAttack(Player& player, Enemy& enemy, int target) {
+    const TypeInfo& info = typeInfo(player.type);
+    const Stat stat = attackStatFor(player);
     const int die = rollD20();
-    const int strength = getStat(player, Stat::Strength);
-    const int total = die + strength;
+    const int modifier = getStat(player, stat) + info.attackBonus;
+    const int total = die + modifier;
 
-    std::cout << "\nYou attack the " << enemy.name << " with your sword.\n"
-              << "D20: " << die << " + STR: " << strength
+    std::cout << "\nYou attack the " << enemy.name << " with your " << info.weaponName << ".\n"
+              << "D20: " << die << " + " << statShortName(stat) << ": " << modifier
               << " = " << total << " (Target " << target << ")\n";
 
     // Natural 1 always misses; a natural 20 always hits.
@@ -36,8 +39,8 @@ void playerAttack(Player& player, Enemy& enemy, int target) {
         return;
     }
 
-    // A sword uses D6 Weapon Effort plus the character's Weapon/Tools points.
-    int damage = rollD6() + player.weaponsToolsEffort;
+    // Damage uses the Type's die plus its matching Effort points.
+    int damage = rollWeaponDamage(player);
     if (die == 20) {
         damage += rollD12();
         std::cout << "Critical hit! Ultimate Effort adds a D12.\n";
@@ -162,15 +165,16 @@ bool fightSarvas(Player& player) {
         const std::vector<std::string> actions = {"Attack Sarvas"};
         const int action = readGameChoice("Choose: ", actions, player, true);
         if (action != -1) {
+            const Stat stat = attackStatFor(player);
             const int die = rollD20();
-            const int strength = getStat(player, Stat::Strength);
-            const int total = die + strength;
+            const int modifier = getStat(player, stat) + typeInfo(player.type).attackBonus;
+            const int total = die + modifier;
 
-            std::cout << "\nYou attack Sarvas. D20: " << die << " + STR: "
-                      << strength << " = " << total << " (Target 12)\n";
+            std::cout << "\nYou attack Sarvas. D20: " << die << " + " << statShortName(stat)
+                      << ": " << modifier << " = " << total << " (Target 12)\n";
 
             if (die == 20 || (die != 1 && total >= 12)) {
-                int damage = rollD6() + player.weaponsToolsEffort;
+                int damage = rollWeaponDamage(player);
                 if (die == 20 || player.offeredBlood) {
                     damage += rollD12();
                     std::cout << "Ultimate Effort!\n";

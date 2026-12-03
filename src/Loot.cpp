@@ -1,5 +1,6 @@
 #include "Loot.hpp"
 
+#include "CharacterTypes.hpp"
 #include "Dice.hpp"
 #include "Inventory.hpp"
 
@@ -19,12 +20,26 @@ Item makeDrop(const std::string& name, Stat stat, int bonus) {
 
 } // namespace
 
-// Every new hero begins with a basic sword.
-void giveStartingSword(Player& player) {
-    Item sword;
-    sword.name = "Sword";
-    sword.type = ItemType::Weapon;
-    addItem(player, sword);
+// Every new hero starts with the weapon, one healing bandage, and the trinket of their Type.
+void giveStartingGear(Player& player) {
+    const TypeInfo& info = typeInfo(player.type);
+
+    // The weapon is kept in the inventory; its attack stat is set in CharacterTypes.cpp.
+    Item weapon;
+    weapon.name = info.weaponName;
+    weapon.type = ItemType::Weapon;
+    addItem(player, weapon);
+
+    // One bandage to start with, matching the drops found in the ruins.
+    Item bandage;
+    bandage.name = "Healing Bandage";
+    bandage.type = ItemType::Consumable;
+    bandage.healingAmount = 4;
+    addItem(player, bandage);
+
+    // The Type's trinket gives +1 to its stat while carried.
+    Item trinket = makeDrop(info.lootName, info.lootStat, 1);
+    addItem(player, trinket);
 }
 
 // Roll a D8 for a small, simple Shambler drop table.
