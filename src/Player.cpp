@@ -5,10 +5,15 @@
 #include <algorithm>
 #include <iostream>
 
-// Return the fixed stat bonuses for the selected Alfheim Life Form.
+// Stats and Defense top out at 10.
+const int kMaxStat = 10;
+
+// Life Form stat bonuses:
+//   Human:   +1 INT, +1 CHA      Dwarf:   +1 STR, +1 CON
+//   Elf:     +1 DEX, +1 CHA      Torton:  +1 CON
+//   Gerblin: +1 DEX
 StatBonuses getLifeFormBonuses(const Player& player) {
     StatBonuses bonuses;
-
     switch (player.lifeForm) {
         case LifeForm::Human:
             bonuses.intelligence = 1;
@@ -29,73 +34,84 @@ StatBonuses getLifeFormBonuses(const Player& player) {
             bonuses.dexterity = 1;
             break;
     }
-
     return bonuses;
 }
 
-// Combine the base stat, Life Form bonus, and carried gear bonus (maximum +10).
-int getStat(const Player& player, Stat stat) {
-    const StatBonuses life = getLifeFormBonuses(player);
-    int base = 0;
-    int lifeBonus = 0;
-
+// The base value for a stat, before any bonuses.
+int baseStat(const Player& player, Stat stat) {
     switch (stat) {
-        case Stat::Strength:
-            base = player.strength;
-            lifeBonus = life.strength;
-            break;
-        case Stat::Dexterity:
-            base = player.dexterity;
-            lifeBonus = life.dexterity;
-            break;
-        case Stat::Constitution:
-            base = player.constitution;
-            lifeBonus = life.constitution;
-            break;
-        case Stat::Intelligence:
-            base = player.intelligence;
-            lifeBonus = life.intelligence;
-            break;
-        case Stat::Wisdom:
-            base = player.wisdom;
-            lifeBonus = life.wisdom;
-            break;
-        case Stat::Charisma:
-            base = player.charisma;
-            lifeBonus = life.charisma;
-            break;
-        case Stat::None:
-            return 0;
+        case Stat::Strength:     return player.strength;
+        case Stat::Dexterity:    return player.dexterity;
+        case Stat::Constitution: return player.constitution;
+        case Stat::Intelligence: return player.intelligence;
+        case Stat::Wisdom:       return player.wisdom;
+        case Stat::Charisma:     return player.charisma;
+        case Stat::None:         break;
+    }
+    return 0;
+}
+
+// The Life Form bonus for one stat.
+int lifeBonus(const StatBonuses& bonuses, Stat stat) {
+    switch (stat) {
+        case Stat::Strength:     return bonuses.strength;
+        case Stat::Dexterity:    return bonuses.dexterity;
+        case Stat::Constitution: return bonuses.constitution;
+        case Stat::Intelligence: return bonuses.intelligence;
+        case Stat::Wisdom:       return bonuses.wisdom;
+        case Stat::Charisma:     return bonuses.charisma;
+        case Stat::None:         break;
+    }
+    return 0;
+}
+
+int getStat(const Player& player, Stat stat) {
+    if (stat == Stat::None) {
+        return 0;
     }
 
-    int lootBonus = 0;
+    // Gear adds its bonus once per copy carried.
+    int gearBonus = 0;
     for (const Item& item : player.inventory.items) {
         if (item.statBonus == stat) {
-            lootBonus += item.statBonusAmount * item.quantity;
+            gearBonus += item.statBonusAmount * item.quantity;
         }
     }
 
-    return std::min(10, base + lifeBonus + lootBonus);
+    const int total = baseStat(player, stat)
+                    + lifeBonus(getLifeFormBonuses(player), stat)
+                    + gearBonus;
+    return std::min(kMaxStat, total);
 }
 
-// Defense is CON plus any bonus from the hero's Type (for example, the Warrior's Defender).
 int getDefense(const Player& player) {
-    const int bonus = typeInfo(player.type).defenseBonus;
-    return std::min(10, getStat(player, Stat::Constitution) + bonus);
+    const int typeBonus = typeInfo(player.type).defenseBonus;
+    return std::min(kMaxStat, getStat(player, Stat::Constitution) + typeBonus);
 }
 
-// Display character information only; Inventory has its own menu option.
-void printPlayerStatus(const Player& player) {
-    std::cout << "\n========== CHARACTER =========="
-              << "\nName: " << player.name
-              << "\nHP: " << player.hp << "/" << player.maxHp
-              << "\nSTR: " << getStat(player, Stat::Strength)
-              << "  DEX: " << getStat(player, Stat::Dexterity)
-              << "  CON: " << getStat(player, Stat::Constitution)
-              << "\nINT: " << getStat(player, Stat::Intelligence)
-              << "  WIS: " << getStat(player, Stat::Wisdom)
-              << "  CHA: " << getStat(player, Stat::Charisma)
-              << "\nDefense: " << getDefense(player)
-              << "\n===============================\n";
+const char* statShortName(Stat stat) {
+    switch (stat) {
+        case Stat::Strength:     return "STR";
+        case Stat::Dexterity:    return "DEX";
+        case Stat::Constitution: return "CON";
+        case Stat::Intelligence: return "INT";
+        case Stat::Wisdom:       return "WIS";
+        case Stat::Charisma:     return "CHA";
+        case Stat::None:         break;
+    }
+    return "";
+}
 
+void printPlayerStatus(const Player& player) {
+    std::cout << "\n========== CHARACTER ==========\n"
+              << "Name: " << player.name << "\n"
+              << "HP: " << player.hp << "/" << player.maxHp << "\n"
+              << "STR: " << getStat(player, Stat::Strength)
+              << "  DEX: " << getStat(player, Stat::Dexterity)
+              << "  CON: " << getStat(player, Stat::Constitution) << "\n"
+              << "INT: " << getStat(player, Stat::Intelligence)
+              << "  WIS: " << getStat(player, Stat::Wisdom)
+              << "  CHA: " << getStat(player, Stat::Charisma) << "\n"
+              << "Defense: " << getDefense(player) << "\n"
+              << "===============================\n";
 }

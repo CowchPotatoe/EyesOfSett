@@ -1,14 +1,9 @@
-
 #include "AsciiArt.hpp"
 
 #include <iostream>
 
-namespace art {
-
-// --------------------------------------------------
-// TITLE
-// --------------------------------------------------
-void title() {
+// The title banner shown when the game starts.
+void showTitle() {
     std::cout << R"(
 
 ==================================================
@@ -22,11 +17,8 @@ void title() {
 )";
 }
 
-// --------------------------------------------------
-// CHARACTERS
-// --------------------------------------------------
-
-void liette() {
+// Lisette, the villager in Hal.
+void showLisette() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠤⠖⠚⢉⣩⣭⡭⠛⠓⠲⠦⣄⡀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⢀⡴⠋⠁⠀⠀⠊⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠳⢦⡀⠀⠀⠀⠀
@@ -48,11 +40,8 @@ void liette() {
 )";
 }
 
-// --------------------------------------------------
-// MONSTERS
-// --------------------------------------------------
-
-void shambler() {
+// A Shambler, the undead from the ruins.
+void showShambler() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⠀⢀⡠⠖⠊⠉⠉⠉⠉⢉⠝⠉⠓⠦⣄⠀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⢀⡴⣋⠀⠀⣤⣒⡠⢀⠀⠐⠂⠀⠤⠤⠈⠓⢦⡀⠀⠀⠀⠀⠀
@@ -70,7 +59,8 @@ void shambler() {
 )";
 }
 
-void slime() {
+// A Grave Slime from the Lapis Maze.
+void showGraveSlime() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⠀⣤⣤⣤⣤⣤⣤⣤⣤⣤⠀⠀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⢀⣠⣤⣤⣾⠟⠛⠛⠛⠛⠛⠛⠛⠻⣦⣤⣤⣄⠀⠀⠀⠀⠀
@@ -86,7 +76,8 @@ void slime() {
 )";
 }
 
-void sarvas() {
+// Sarvas, the serpent guardian of the tomb.
+void showSarvas() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⢔⣫⣭⣭⣒⣒⠦⢤⣀⡀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⢊⣵⣿⠿⠋⠀⠀⠉⠙⠓⣶⣬⣙⠲⢄⠀⠀⠀
@@ -113,11 +104,8 @@ void sarvas() {
 )";
 }
 
-// --------------------------------------------------
-// LOCATIONS
-// --------------------------------------------------
-
-void halWell() {
+// The poisoned well in the middle of Hal.
+void showWell() {
     std::cout << R"(
 ⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀
 ⠀⣿⣉⣿⣀⣀⣀⣀⣀⣠⣄⣀⣀⣀⣀⣀⣿⣉⣿⠀
@@ -137,7 +125,8 @@ void halWell() {
 )";
 }
 
-void halVillage() {
+// The village of Hal.
+void showVillage() {
     std::cout << R"(
 ⠀⠀⠀⠀⢀⣴⣶⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠠⠴⠿⠿⠿⠿⠿⠦⠀⠀⢀⣤⡀⠀⠀⠀⠀⠀⠀⣠⣶⣷⣤⡀⠀⠀⠀⠀
@@ -156,7 +145,8 @@ void halVillage() {
 )";
 }
 
-void ruins() {
+// The old ruins west of Hal.
+void showRuins() {
     std::cout << R"(
           █▙▄▄▄▟█
        █▙▄▄▄▄▄▟█
@@ -172,12 +162,8 @@ void ruins() {
 )";
 }
 
-
-// --------------------------------------------------
-// DUNGEON ROOMS
-// --------------------------------------------------
-
-void hallOfSacrifice() {
+// The Hall of Sacrifice.
+void showHallOfSacrifice() {
     std::cout << R"(
            _______________________________________________________
           /                                                       \
@@ -206,7 +192,8 @@ void hallOfSacrifice() {
 )";
 }
 
-void lapisMaze() {
+// The Lapis Maze.
+void showLapisMaze() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀
@@ -225,7 +212,8 @@ void lapisMaze() {
 )";
 }
 
-void entombed() {
+// The tomb under the pyramid.
+void showEntombed() {
     std::cout << R"(
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣤⣤⣤⡀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⢀⣄⠐⠦⠄⠀⠀⠀⠀⠀⠀⠀⢀⣴⠟⠁⠀⠈⠻⣧⡀⠀⠀⠀⠀⠀
@@ -244,5 +232,3 @@ void entombed() {
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠛⠛⠛⠛⠛⠛⠋⠁⠀⠀⠀⠀
 )";
 }
-
-} // namespace art

@@ -3,10 +3,10 @@
 
 #include "Player.hpp"
 
-// Fight the Shamblers and Grave Slimes in a room.
+// Fight Shamblers and Grave Slimes. Returns true if the hero wins.
 bool fightEnemies(Player& player, int shamblerCount, int slimeCount = 0);
 
-// Fight Sarvas at the end of the adventure.
+// Fight Sarvas. Returns true if the hero wins.
 bool fightSarvas(Player& player);
 
 #endif

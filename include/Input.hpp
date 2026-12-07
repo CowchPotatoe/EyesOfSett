@@ -3,14 +3,16 @@
 
 #include <string>
 
-// Read a number within the given range.
+// Read a whole number from minimum to maximum. Keeps asking until valid.
 int readInt(const std::string& prompt, int minimum, int maximum);
-// Read a yes/no answer. Enter defaults to yes.
+
+// Read Y or N. Enter means yes.
 bool readYesNo(const std::string& prompt);
-// Wait for the player to press Enter. The message can be changed, e.g. to
-// "Press Enter to return to the menu...".
+
+// Wait for Enter.
 void pauseForEnter(const std::string& message = "Press Enter to continue...");
-// Clear the terminal screen.
+
+// Clear the screen.
 void clearScreen();
 
 #endif

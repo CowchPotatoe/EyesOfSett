@@ -1,10 +1,11 @@
 #include "Enemy.hpp"
 
-// Shamblers are fragile undead; any successful sword hit can defeat one.
+// Sarvas has less HP than the original design so one hero can beat him.
+const int kSarvasHp = 18;
+
 Enemy makeShambler() {
     Enemy enemy;
     enemy.name = "Shambler";
-    enemy.kind = EnemyKind::Shambler;
     enemy.hp = 1;
     enemy.maxHp = 1;
     enemy.rollBonus = 1;
@@ -12,11 +13,9 @@ Enemy makeShambler() {
     return enemy;
 }
 
-// A Grave Slime is kept at half a HEART for this short solo adventure.
 Enemy makeGraveSlime() {
     Enemy enemy;
     enemy.name = "Grave Slime";
-    enemy.kind = EnemyKind::GraveSlime;
     enemy.hp = 5;
     enemy.maxHp = 5;
     enemy.rollBonus = 3;
@@ -24,13 +23,11 @@ Enemy makeGraveSlime() {
     return enemy;
 }
 
-// Sarvas is scaled to two HEARTS because this version is designed for one hero.
-Enemy makeSarvas(int hp) {
+Enemy makeSarvas() {
     Enemy enemy;
     enemy.name = "Sarvas";
-    enemy.kind = EnemyKind::Sarvas;
-    enemy.hp = hp;
-    enemy.maxHp = hp;
+    enemy.hp = kSarvasHp;
+    enemy.maxHp = kSarvasHp;
     enemy.rollBonus = 2;
     enemy.damageDie = 6;
     return enemy;

@@ -1,55 +1,72 @@
 #include "Input.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 
-// Keep asking until the player enters a valid number.
+// Skip the rest of the current line.
+void discardLine() {
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
 int readInt(const std::string& prompt, int minimum, int maximum) {
-    int value;
     while (true) {
         std::cout << prompt;
-        // Check that the input is a valid number within the range.
-        if (std::cin >> value && value >= minimum && value <= maximum) {
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return value;
+
+        int value = 0;
+        if (std::cin >> value) {
+            discardLine();
+            if (value >= minimum && value <= maximum) {
+                return value;
+            }
+        } else if (std::cin.eof()) {
+            // Input is closed (Ctrl-D, or piped input ran out). There is no way
+            // to answer, so quit instead of asking forever.
+            std::cout << "\nNo more input. Exiting.\n";
+            std::exit(0);
+        } else {
+            std::cin.clear();
+            discardLine();
         }
-        // Clear invalid input before asking again.
+
         std::cout << "Enter a number from " << minimum << " to " << maximum << ".\n";
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
 
-// Read yes or no. Pressing Enter defaults to Yes.
-bool readYesNo(const std::string& prompt) {
-    std::string answer;
+// The usual ways of typing yes and no.
+bool isYes(const std::string& answer) {
+    return answer.empty() || answer == "y" || answer == "Y" ||
+           answer == "yes" || answer == "Yes" || answer == "YES";
+}
 
+bool isNo(const std::string& answer) {
+    return answer == "n" || answer == "N" ||
+           answer == "no" || answer == "No" || answer == "NO";
+}
+
+bool readYesNo(const std::string& prompt) {
     while (true) {
         std::cout << prompt << " [Y/n]: ";
+
+        std::string answer;
         std::getline(std::cin, answer);
 
-        // An empty answer means Yes, making the default quick and convenient.
-        if (answer.empty() || answer == "y" || answer == "Y" ||
-            answer == "yes" || answer == "Yes" || answer == "YES") {
+        if (isYes(answer)) {
             return true;
         }
-
-        if (answer == "n" || answer == "N" ||
-            answer == "no" || answer == "No" || answer == "NO") {
+        if (isNo(answer)) {
             return false;
         }
-
         std::cout << "Please enter Y or N. Press Enter for Yes.\n";
     }
 }
 
-// Wait for the player to press Enter.
 void pauseForEnter(const std::string& message) {
     std::cout << "\n" << message;
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    discardLine();
 }
 
-// Clear the terminal using ANSI escape codes.
 void clearScreen() {
+    // ANSI escape codes: clear the screen and move the cursor to the top.
     std::cout << "\033[2J\033[H";
 }

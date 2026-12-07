@@ -3,10 +3,10 @@
 
 #include "Player.hpp"
 
-// The hero starts with the weapon, a healing bandage, and the trinket of their Type.
+// Give the hero the starting weapon, one bandage, and the Type's trinket.
 void giveStartingGear(Player& player);
 
-// Roll a simple drop for each defeated Shambler.
+// Roll one drop from a defeated Shambler.
 void rollShamblerLoot(Player& player);
 
 #endif

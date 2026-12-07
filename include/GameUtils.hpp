@@ -6,19 +6,18 @@
 #include <string>
 #include <vector>
 
-// Roll D20 + the chosen stat against the current target.
+// Roll D20 plus a stat against a target number.
 bool statCheck(const Player& player, Stat stat, int target, const std::string& description);
 
-// Display a numbered menu with separate Stats and Inventory options.
-// Stats and Inventory have their own screens with Back behavior.
-// Using a bandage from Inventory during combat returns -1 so the caller
-// can end the player's turn.
+// Show a numbered menu. Stats and Inventory are always listed last.
+// Returns the picked option (1-based). If inventoryUseConsumesTurn is true and a
+// bandage is used from Inventory, returns -1 so the caller can end the turn.
 int readGameChoice(const std::string& prompt,
                    const std::vector<std::string>& options,
                    Player& player,
                    bool inventoryUseConsumesTurn = false);
 
-// Display the ending screen for a win, death, or decision to leave.
+// Show the ending screen.
 void showEndScreen(const Player& player, bool victory, const std::string& message);
 
 #endif

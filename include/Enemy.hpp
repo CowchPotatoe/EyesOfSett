@@ -3,20 +3,17 @@
 
 #include <string>
 
-enum class EnemyKind { Shambler, GraveSlime, Sarvas };
-
 struct Enemy {
     std::string name;
-    EnemyKind kind = EnemyKind::Shambler;
     int hp = 1;
     int maxHp = 1;
-    int rollBonus = 0;
-    int damageDie = 4;
+    int rollBonus = 0;   // Added to the enemy's attack roll.
+    int damageDie = 4;   // Die used for damage: 4 or 6.
 };
 
+// Each function builds a fresh enemy with full HP.
 Enemy makeShambler();
 Enemy makeGraveSlime();
-// The short solo version uses 18 HP for the final boss.
-Enemy makeSarvas(int hp = 18);
+Enemy makeSarvas();
 
 #endif

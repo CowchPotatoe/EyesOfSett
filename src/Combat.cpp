@@ -10,38 +10,72 @@
 #include <string>
 #include <vector>
 
-namespace {
+// Enemies never hit for more than this, so the solo fight stays fair.
+const int kEnemyMaxDamage = 2;
 
-// Count enemies that still have HP remaining.
-int livingEnemyCount(const std::vector<Enemy>& enemies) {
+// How high the attack total must be to hit.
+const int kEnemyTarget = 10;
+const int kSarvasTarget = 12;
+
+// A natural 20 always hits and a natural 1 always misses.
+bool isHit(int die, int total, int target) {
+    return die == 20 || (die != 1 && total >= target);
+}
+
+// A D20 roll with the weapon's stat and the Type bonus added.
+struct AttackRoll {
+    int die;
+    int modifier;
+    int total;
+};
+
+AttackRoll rollAttack(const Player& player) {
+    AttackRoll roll;
+    roll.die = rollD20();
+    roll.modifier = getStat(player, attackStatFor(player)) + typeInfo(player.type).attackBonus;
+    roll.total = roll.die + roll.modifier;
+    return roll;
+}
+
+int countLiving(const std::vector<Enemy>& enemies) {
     int count = 0;
     for (const Enemy& enemy : enemies) {
-        if (enemy.hp > 0) ++count;
+        if (enemy.hp > 0) {
+            ++count;
+        }
     }
     return count;
 }
 
-// Resolve one attack with the hero's Type weapon. A natural 20 adds Ultimate Effort (D12).
-void playerAttack(Player& player, Enemy& enemy, int target) {
+// The next enemy still alive, starting at startAt. Returns -1 if all are dead.
+int nextLivingIndex(const std::vector<Enemy>& enemies, int startAt) {
+    const int count = static_cast<int>(enemies.size());
+    for (int offset = 0; offset < count; ++offset) {
+        const int index = (startAt + offset) % count;
+        if (enemies[index].hp > 0) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+// The hero swings the weapon at one enemy.
+void playerAttack(Player& player, Enemy& enemy) {
     const TypeInfo& info = typeInfo(player.type);
     const Stat stat = attackStatFor(player);
-    const int die = rollD20();
-    const int modifier = getStat(player, stat) + info.attackBonus;
-    const int total = die + modifier;
+    const AttackRoll roll = rollAttack(player);
 
     std::cout << "\nYou attack the " << enemy.name << " with your " << info.weaponName << ".\n"
-              << "D20: " << die << " + " << statShortName(stat) << ": " << modifier
-              << " = " << total << " (Target " << target << ")\n";
+              << "D20: " << roll.die << " + " << statShortName(stat) << ": " << roll.modifier
+              << " = " << roll.total << " (Target " << kEnemyTarget << ")\n";
 
-    // Natural 1 always misses; a natural 20 always hits.
-    if (die == 1 || (die != 20 && total < target)) {
+    if (!isHit(roll.die, roll.total, kEnemyTarget)) {
         std::cout << "Your attack misses.\n";
         return;
     }
 
-    // Damage uses the Type's die plus its matching Effort points.
     int damage = rollWeaponDamage(player);
-    if (die == 20) {
+    if (roll.die == 20) {
         damage += rollD12();
         std::cout << "Critical hit! Ultimate Effort adds a D12.\n";
     }
@@ -55,7 +89,7 @@ void playerAttack(Player& player, Enemy& enemy, int target) {
     }
 }
 
-// Only one enemy attacks in each round, keeping the solo adventure manageable.
+// An enemy attacks the hero.
 void enemyAttack(Player& player, const Enemy& enemy) {
     const int die = rollD20();
     const int total = die + enemy.rollBonus;
@@ -65,9 +99,9 @@ void enemyAttack(Player& player, const Enemy& enemy) {
               << "D20: " << die << " + " << enemy.rollBonus
               << " = " << total << " (Defense target " << defenseTarget << ")\n";
 
-    if (die == 20 || (die != 1 && total >= defenseTarget)) {
-        const int rolledDamage = (enemy.damageDie == 6) ? rollD6() : rollD4();
-        const int damage = std::min(rolledDamage, 2);
+    if (isHit(die, total, defenseTarget)) {
+        const int rolled = (enemy.damageDie == 6) ? rollD6() : rollD4();
+        const int damage = std::min(rolled, kEnemyMaxDamage);
         player.hp = std::max(0, player.hp - damage);
         std::cout << "You take " << damage << " damage.\n";
     } else {
@@ -77,22 +111,11 @@ void enemyAttack(Player& player, const Enemy& enemy) {
     std::cout << "Your HP: " << player.hp << "/" << player.maxHp << "\n";
 }
 
-// Pick the next living enemy so the same monster does not always attack first.
-int nextAttackerIndex(const std::vector<Enemy>& enemies, int startAt) {
-    if (enemies.empty()) return -1;
-
-    for (int offset = 0; offset < static_cast<int>(enemies.size()); ++offset) {
-        const int index = (startAt + offset) % static_cast<int>(enemies.size());
-        if (enemies[index].hp > 0) return index;
-    }
-    return -1;
-}
-
-// Give the hero one turn. Each living enemy has its own numbered attack entry,
-// so the player chooses the target in the same menu as the action.
+// The hero's turn. Each living enemy has its own line in the menu.
+// Returns false if the hero has been defeated.
 bool playerTurn(Player& player, std::vector<Enemy>& enemies) {
     std::vector<std::string> options;
-    std::vector<int> enemyIndexes;  // options[i] attacks enemies[enemyIndexes[i]]
+    std::vector<int> enemyIndexes;
 
     for (int i = 0; i < static_cast<int>(enemies.size()); ++i) {
         if (enemies[i].hp > 0) {
@@ -102,43 +125,70 @@ bool playerTurn(Player& player, std::vector<Enemy>& enemies) {
         }
     }
 
-    // Bandages are used from Inventory, which spends this turn (returns -1).
     const int choice = readGameChoice("Choose: ", options, player, true);
     if (choice == -1) {
         return player.hp > 0;
     }
 
-    playerAttack(player, enemies[enemyIndexes[choice - 1]], 10);
+    playerAttack(player, enemies[enemyIndexes[choice - 1]]);
     return player.hp > 0;
 }
 
-} // namespace
+// The hero attacks Sarvas. Offering blood adds Ultimate Effort.
+void attackSarvas(Player& player, Enemy& sarvas) {
+    const Stat stat = attackStatFor(player);
+    const AttackRoll roll = rollAttack(player);
 
-// Fight the requested number of Shamblers and Grave Slimes.
-// One surviving enemy attacks after each player turn, rotating between enemies.
+    std::cout << "\nYou attack Sarvas. D20: " << roll.die << " + " << statShortName(stat)
+              << ": " << roll.modifier << " = " << roll.total
+              << " (Target " << kSarvasTarget << ")\n";
+
+    if (!isHit(roll.die, roll.total, kSarvasTarget)) {
+        std::cout << "Your attack misses.\n";
+        return;
+    }
+
+    int damage = rollWeaponDamage(player);
+    if (roll.die == 20 || player.offeredBlood) {
+        damage += rollD12();
+        std::cout << "Ultimate Effort!\n";
+    }
+
+    sarvas.hp -= damage;
+    std::cout << "You deal " << damage << " damage to Sarvas.\n";
+}
+
 bool fightEnemies(Player& player, int shamblerCount, int slimeCount) {
     std::vector<Enemy> enemies;
-    for (int i = 0; i < shamblerCount; ++i) enemies.push_back(makeShambler());
-    for (int i = 0; i < slimeCount; ++i) enemies.push_back(makeGraveSlime());
+    for (int i = 0; i < shamblerCount; ++i) {
+        enemies.push_back(makeShambler());
+    }
+    for (int i = 0; i < slimeCount; ++i) {
+        enemies.push_back(makeGraveSlime());
+    }
 
-    if (enemies.empty()) return true;
+    if (enemies.empty()) {
+        return true;
+    }
 
-    // Number the monsters so the player can tell them apart in the attack menu.
+    // Number the enemies so the menu can tell them apart.
     for (int i = 0; i < static_cast<int>(enemies.size()); ++i) {
         enemies[i].name += " " + std::to_string(i + 1);
     }
 
     std::cout << "\nThe monsters close in!\n";
-    int nextEnemy = 0;
+    int nextAttacker = 0;
 
-    while (livingEnemyCount(enemies) > 0 && player.hp > 0) {
-        if (!playerTurn(player, enemies)) break;
+    while (countLiving(enemies) > 0 && player.hp > 0) {
+        if (!playerTurn(player, enemies)) {
+            break;
+        }
 
-        // Rotate the enemy taking a turn so different creatures get a chance to act.
-        const int attacker = nextAttackerIndex(enemies, nextEnemy);
+        // Take turns in order, so the same enemy does not always strike first.
+        const int attacker = nextLivingIndex(enemies, nextAttacker);
         if (attacker >= 0 && player.hp > 0) {
             enemyAttack(player, enemies[attacker]);
-            nextEnemy = (attacker + 1) % static_cast<int>(enemies.size());
+            nextAttacker = (attacker + 1) % static_cast<int>(enemies.size());
         }
     }
 
@@ -151,9 +201,8 @@ bool fightEnemies(Player& player, int shamblerCount, int slimeCount) {
     return true;
 }
 
-// Final battle. Sarvas has more HP than a Shambler, but only one attack per round.
 bool fightSarvas(Player& player) {
-    Enemy sarvas = makeSarvas(18);
+    Enemy sarvas = makeSarvas();
     std::cout << "\nSarvas the Ageless rises from the tomb!\n";
 
     int round = 1;
@@ -161,32 +210,13 @@ bool fightSarvas(Player& player) {
         std::cout << "\n---------- ROUND " << round << " ----------\n"
                   << "Sarvas HP: " << sarvas.hp << "/" << sarvas.maxHp << "\n";
 
-        // Using a bandage from Inventory spends the player's action this round.
+        // Using a bandage uses up this round.
         const std::vector<std::string> actions = {"Attack Sarvas"};
-        const int action = readGameChoice("Choose: ", actions, player, true);
-        if (action != -1) {
-            const Stat stat = attackStatFor(player);
-            const int die = rollD20();
-            const int modifier = getStat(player, stat) + typeInfo(player.type).attackBonus;
-            const int total = die + modifier;
-
-            std::cout << "\nYou attack Sarvas. D20: " << die << " + " << statShortName(stat)
-                      << ": " << modifier << " = " << total << " (Target 12)\n";
-
-            if (die == 20 || (die != 1 && total >= 12)) {
-                int damage = rollWeaponDamage(player);
-                if (die == 20 || player.offeredBlood) {
-                    damage += rollD12();
-                    std::cout << "Ultimate Effort!\n";
-                }
-                sarvas.hp -= damage;
-                std::cout << "You deal " << damage << " damage to Sarvas.\n";
-            } else {
-                std::cout << "Your attack misses.\n";
-            }
+        if (readGameChoice("Choose: ", actions, player, true) != -1) {
+            attackSarvas(player, sarvas);
         }
 
-        // Sarvas attacks once per round. His damage is capped for a solo hero.
+        // Sarvas strikes once per round while he is still standing.
         if (sarvas.hp > 0 && player.hp > 0) {
             enemyAttack(player, sarvas);
         }

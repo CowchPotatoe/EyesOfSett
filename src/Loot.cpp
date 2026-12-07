@@ -5,11 +5,10 @@
 #include "Inventory.hpp"
 
 #include <iostream>
+#include <string>
 
-namespace {
-
-// Create one of the simple items that a Shambler might carry.
-Item makeDrop(const std::string& name, Stat stat, int bonus) {
+// Gear or a trinket that gives +1 to a stat while you carry it.
+Item makeGear(const std::string& name, Stat stat, int bonus) {
     Item item;
     item.name = name;
     item.type = ItemType::Trinket;
@@ -18,32 +17,26 @@ Item makeDrop(const std::string& name, Stat stat, int bonus) {
     return item;
 }
 
-} // namespace
+Item makeBandage() {
+    Item bandage;
+    bandage.name = kHealingBandage;
+    bandage.type = ItemType::Consumable;
+    return bandage;
+}
 
-// Every new hero starts with the weapon, one healing bandage, and the trinket of their Type.
 void giveStartingGear(Player& player) {
     const TypeInfo& info = typeInfo(player.type);
 
-    // The weapon is kept in the inventory; its attack stat is set in CharacterTypes.cpp.
     Item weapon;
     weapon.name = info.weaponName;
     weapon.type = ItemType::Weapon;
     addItem(player, weapon);
 
-    // One bandage to start with, matching the drops found in the ruins.
-    Item bandage;
-    bandage.name = "Healing Bandage";
-    bandage.type = ItemType::Consumable;
-    bandage.healingAmount = 4;
-    addItem(player, bandage);
-
-    // The Type's trinket gives +1 to its stat while carried.
-    Item trinket = makeDrop(info.lootName, info.lootStat, 1);
-    addItem(player, trinket);
+    addItem(player, makeBandage());
+    addItem(player, makeGear(info.lootName, info.lootStat, 1));
 }
 
-// Roll a D8 for a small, simple Shambler drop table.
-// Bandages are common; three additional pieces of old gear grant +1 to a stat.
+// Each Shambler drops one thing. Bandages are the most likely.
 void rollShamblerLoot(Player& player) {
     const int drop = rollD8();
     std::cout << "\nYou search the remains of the Shambler...\n";
@@ -51,42 +44,29 @@ void rollShamblerLoot(Player& player) {
     switch (drop) {
         case 1:
         case 2:
-        case 3: {
-            Item bandage;
-            bandage.name = "Healing Bandage";
-            bandage.type = ItemType::Consumable;
-            bandage.healingAmount = 4;
-            addItem(player, bandage);
+        case 3:
+            addItem(player, makeBandage());
             break;
-        }
-        case 4: {
-            Item charm = makeDrop("Mummy Charm", Stat::Wisdom, 1);
-            if (addItem(player, charm)) {
+        case 4:
+            if (addItem(player, makeGear("Mummy Charm", Stat::Wisdom, 1))) {
                 std::cout << "The charm gives you +1 WIS while you carry it.\n";
             }
             break;
-        }
-        case 5: {
-            Item bracer = makeDrop("Bone Bracer", Stat::Strength, 1);
-            if (addItem(player, bracer)) {
+        case 5:
+            if (addItem(player, makeGear("Bone Bracer", Stat::Strength, 1))) {
                 std::cout << "The bracer gives you +1 STR while you carry it.\n";
             }
             break;
-        }
-        case 6: {
-            Item boots = makeDrop("Dust-Wrapped Boots", Stat::Dexterity, 1);
-            if (addItem(player, boots)) {
+        case 6:
+            if (addItem(player, makeGear("Dust-Wrapped Boots", Stat::Dexterity, 1))) {
                 std::cout << "The boots give you +1 DEX while you carry them.\n";
             }
             break;
-        }
-        case 7: {
-            Item pendant = makeDrop("Scarab Pendant", Stat::Constitution, 1);
-            if (addItem(player, pendant)) {
+        case 7:
+            if (addItem(player, makeGear("Scarab Pendant", Stat::Constitution, 1))) {
                 std::cout << "The pendant gives you +1 CON while you carry it.\n";
             }
             break;
-        }
         default:
             std::cout << "The Shambler has nothing useful.\n";
             break;

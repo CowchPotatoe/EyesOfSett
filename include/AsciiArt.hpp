@@ -1,29 +1,17 @@
 #ifndef ASCIIART_HPP
 #define ASCIIART_HPP
 
-namespace art {
-
-// Title
-void title();
-
-// Characters
-void liette();
-
-// Monsters
-void shambler();
-void slime();
-void sarvas();
-
-// Locations
-void halWell();
-void halVillage();
-void ruins();
-
-// Dungeon rooms
-void hallOfSacrifice();
-void lapisMaze();
-void entombed();
-
-} // namespace art
+// Title and story pictures. Each function prints one picture.
+void showTitle();
+void showLisette();
+void showShambler();
+void showGraveSlime();
+void showSarvas();
+void showWell();
+void showVillage();
+void showRuins();
+void showHallOfSacrifice();
+void showLapisMaze();
+void showEntombed();
 
 #endif

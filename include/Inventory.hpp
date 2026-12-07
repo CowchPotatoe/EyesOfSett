@@ -3,18 +3,26 @@
 
 #include "Player.hpp"
 
-// Basic inventory only. There is no separate carried/equipped system.
+// Name of the healing item used in several places.
+const char* const kHealingBandage = "Healing Bandage";
+
+// Add an item. Consumables stack. Returns false if the inventory is full.
 bool addItem(Player& player, const Item& item);
+
+// True if the player has at least one of this item.
 bool hasItem(const Player& player, const std::string& itemName);
+
+// Remove one copy of an item.
 bool removeItem(Player& player, const std::string& itemName);
+
+// Print the inventory list.
 void printInventory(const Player& player);
 
-// Use one healing bandage. Returns false if the player has none or is at full HP.
+// Use one bandage. Returns false if there is none or HP is full.
 bool useBandage(Player& player);
 
-// Open the inventory screen. The player may use bandages before returning.
-// When spendTurnWhenUsed is true, using a bandage ends the current combat turn.
-// Returns true if at least one bandage was used.
+// Open the Inventory screen. Returns true if a bandage was used. If
+// spendTurnWhenUsed is true, the first bandage use ends the screen right away.
 bool manageInventory(Player& player, bool spendTurnWhenUsed = false);
 
 #endif

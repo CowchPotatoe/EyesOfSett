@@ -3,7 +3,7 @@
 
 #include "Player.hpp"
 
-// Keep character creation short: identity, Life Form, Type, stats, and Effort.
+// Run character creation: name, Life Form, Type, story, Stats, and Effort.
 void createCharacter(Player& player);
 
 #endif
