@@ -7,7 +7,7 @@
 #include <iostream>
 #include <string>
 
-// Gear or a trinket that gives +1 to a stat while you carry it.
+// Gear/item that gives +1 to a stat while you carry it.
 Item makeGear(const std::string& name, Stat stat, int bonus) {
     Item item;
     item.name = name;
@@ -36,7 +36,7 @@ void giveStartingGear(Player& player) {
     addItem(player, makeGear(info.lootName, info.lootStat, 1));
 }
 
-// Each Shambler drops one thing. Bandages are the most likely.
+// Each Shambler drops one thing.
 void rollShamblerLoot(Player& player) {
     const int drop = rollD8();
     std::cout << "\nYou search the remains of the Shambler...\n";

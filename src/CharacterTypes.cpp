@@ -4,8 +4,7 @@
 
 #include <string>
 
-// The six Types, in the same order as the CharacterType enum.
-// Each entry follows the field order in TypeInfo (see the header).
+// The six Types, in the same order as the CharacterType
 const TypeInfo kTypes[] = {
     {"Warrior", "A disciplined swordfighter who stands their ground.",
      "Sword", Stat::Strength, false,
@@ -63,7 +62,6 @@ const TypeInfo kTypes[] = {
 };
 
 const TypeInfo& typeInfo(CharacterType type) {
-    // The enum starts at 1, so subtract 1 to get the array index.
     return kTypes[static_cast<int>(type) - 1];
 }
 
@@ -77,7 +75,6 @@ Stat attackStatFor(const Player& player) {
 }
 
 int rollWeaponDamage(const Player& player) {
-    // Magic weapons roll D10 + Magic Effort. Other weapons roll D6 + Weapons & Tools Effort.
     if (typeInfo(player.type).usesMagic) {
         return rollD10() + player.magicEnergyEffort;
     }

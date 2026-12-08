@@ -21,8 +21,7 @@ void printInventory(const Player& player);
 // Use one bandage. Returns false if there is none or HP is full.
 bool useBandage(Player& player);
 
-// Open the Inventory screen. Returns true if a bandage was used. If
-// spendTurnWhenUsed is true, the first bandage use ends the screen right away.
+// Open the Inventory screen.
 bool manageInventory(Player& player, bool spendTurnWhenUsed = false);
 
 #endif

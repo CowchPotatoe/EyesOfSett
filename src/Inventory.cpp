@@ -8,7 +8,7 @@
 #include <iostream>
 
 bool addItem(Player& player, const Item& item) {
-    // Bandages stack, so a second one just raises the count.
+    // Bandages stack
     for (Item& current : player.inventory.items) {
         if (current.name == item.name && current.type == ItemType::Consumable) {
             current.quantity += item.quantity;

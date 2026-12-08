@@ -13,8 +13,6 @@
 #include <iostream>
 #include <string>
 
-// The hero left a scene early. Show the death text if they were defeated,
-// otherwise show the text for leaving.
 void endAfterScene(const Player& player, const std::string& defeatText,
                           const std::string& leaveText) {
     showEndScreen(player, false, player.hp <= 0 ? defeatText : leaveText);

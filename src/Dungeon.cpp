@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-// Target for each way through the maze. Kept low so one hero has a fair shot.
+// Target for each way through the maze.
 const int kMazeTarget = 9;
 
-// Loot the Shamblers. Returns false if the hero leaves the ruins.
+// Loot the Shamblers.
 bool lootShamblers(Player& player, int shamblers) {
     for (int i = 0; i < shamblers; ++i) {
         rollShamblerLoot(player);
@@ -31,7 +31,7 @@ bool lootShamblers(Player& player, int shamblers) {
     return true;
 }
 
-// Find the hidden entrance. Returns false if the hero turns back.
+// Find the hidden entrance.
 bool findSecretPassage(Player& player) {
     clearScreen();
     std::cout << "You search the broken stones and uncover a hidden entrance beneath the ruins.\n";
@@ -110,7 +110,7 @@ bool hallOfSacrificeScene(Player& player) {
         std::vector<std::string> choices;
         std::vector<DoorMethod> methods;
 
-        // Blood needs more than 3 HP. It always opens the door, so the scene ends there.
+        // Blood needs more than 3 HP. Always opens the door
         if (player.hp > 3) {
             choices.push_back("Offer 3 HP of your blood");
             methods.push_back(DoorMethod::Blood);
@@ -162,7 +162,7 @@ bool hallOfSacrificeScene(Player& player) {
 }
 
 // Get through the Lapis Maze by sneaking (DEX) or luring the hoard away (INT).
-// If the first try fails, the other route is still open before a fight.
+// If the first try fails, the other option is still open before a fight.
 bool lapisMazeScene(Player& player) {
     clearScreen();
     showLapisMaze();

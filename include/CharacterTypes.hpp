@@ -5,7 +5,6 @@
 
 #include <string>
 
-// What makes one Type different from another. Values follow the Alfheim
 // Player's Guide, simplified for this adventure.
 struct TypeInfo {
     std::string name;
@@ -25,7 +24,6 @@ struct TypeInfo {
     std::string townNote;       // Story line shown on arrival in Hal.
 };
 
-// Data for a Type.
 const TypeInfo& typeInfo(CharacterType type);
 
 // Bonus the hero's Type adds to checks using this stat (0 if none).

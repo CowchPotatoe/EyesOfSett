@@ -10,7 +10,6 @@
 #include <string>
 #include <vector>
 
-// Enemies never hit for more than this, so the solo fight stays fair.
 const int kEnemyMaxDamage = 2;
 
 // How high the attack total must be to hit.
@@ -47,7 +46,7 @@ int countLiving(const std::vector<Enemy>& enemies) {
     return count;
 }
 
-// The next enemy still alive, starting at startAt. Returns -1 if all are dead.
+// The next enemy still alive, starting at startAt.
 int nextLivingIndex(const std::vector<Enemy>& enemies, int startAt) {
     const int count = static_cast<int>(enemies.size());
     for (int offset = 0; offset < count; ++offset) {
@@ -59,7 +58,7 @@ int nextLivingIndex(const std::vector<Enemy>& enemies, int startAt) {
     return -1;
 }
 
-// The hero swings the weapon at one enemy.
+// The hero attacks the enemy
 void playerAttack(Player& player, Enemy& enemy) {
     const TypeInfo& info = typeInfo(player.type);
     const Stat stat = attackStatFor(player);
@@ -112,7 +111,6 @@ void enemyAttack(Player& player, const Enemy& enemy) {
 }
 
 // The hero's turn. Each living enemy has its own line in the menu.
-// Returns false if the hero has been defeated.
 bool playerTurn(Player& player, std::vector<Enemy>& enemies) {
     std::vector<std::string> options;
     std::vector<int> enemyIndexes;
@@ -134,7 +132,7 @@ bool playerTurn(Player& player, std::vector<Enemy>& enemies) {
     return player.hp > 0;
 }
 
-// The hero attacks Sarvas. Offering blood adds Ultimate Effort.
+// The hero attacks Sarvas.
 void attackSarvas(Player& player, Enemy& sarvas) {
     const Stat stat = attackStatFor(player);
     const AttackRoll roll = rollAttack(player);

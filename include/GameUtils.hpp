@@ -10,8 +10,6 @@
 bool statCheck(const Player& player, Stat stat, int target, const std::string& description);
 
 // Show a numbered menu. Stats and Inventory are always listed last.
-// Returns the picked option (1-based). If inventoryUseConsumesTurn is true and a
-// bandage is used from Inventory, returns -1 so the caller can end the turn.
 int readGameChoice(const std::string& prompt,
                    const std::vector<std::string>& options,
                    Player& player,

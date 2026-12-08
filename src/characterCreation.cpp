@@ -10,9 +10,6 @@
 
 // Character creation follows the Index Card RPG Player's Guide: name, Life Form,
 // Type, a one-line story, then the Stat points and the Effort points.
-//
-// Points are handed out one category at a time. When they run out, the rest of
-// the categories get 0. The last category always gets whatever is left.
 
 // One stat or effort category in a point spread.
 struct Slot {
@@ -87,7 +84,7 @@ void spreadPoints(const std::string& title, std::vector<Slot>& slots, int total)
     }
 }
 
-// The weapon, ability, and trinket the chosen Type starts with.
+// The weapon, ability, and the starting equipment the chosen Type starts with.
 void showTypeSummary(const Player& player) {
     const TypeInfo& info = typeInfo(player.type);
     std::cout << "\nStarting gear for a " << info.name << ":\n"
